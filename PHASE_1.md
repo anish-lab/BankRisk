@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3B
+## Current status · Milestone 3, Stage 3C
+
+Stage 3C implemented 24 read-only financial ratios across profitability, liquidity, leverage, coverage and efficiency with metric-specific Stage 3B gating, explicit proxy labelling and `cfo_to_cash_interest_paid` separation. Corpus run produced 892 results (`368 COMPUTED`, `291 INSUFFICIENT_DATA`, `233 REVIEW_REQUIRED`; `7 validated`, `361 provisional`). Independent Infosys FY2025 benchmark matched `24/24` expected outcomes (`14` computed + `10` unavailable/gated). All `142` tests and Ruff checks passed. See [ratios report](docs/analysis/RATIOS.md). Stage 3D awaits separate approval.
+
+## Stage 3B baseline
 
 Stage 3B evaluated 669 accounting checks across existing prepared records. 134 passed, 387 lacked necessary data and 148 required review. The four-company source-specific development benchmark matched 58 expected outcomes, consisting of 44 completed equations and 14 correctly unavailable checks. The original 94 tests and 30 new tests passed. See [validation benchmark](docs/analysis/VALIDATION_BENCHMARK.md) and [rules](docs/analysis/VALIDATION_RULES.md). Stage 3C awaits separate approval.
 

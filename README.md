@@ -12,6 +12,8 @@ Stage 3A adds read-only preparation of financial inputs. It groups observations 
 
 Stage 3B reconciles financial statements using source-aware equations, precise decimal rounding tolerances and separate validation results. See [validation rules and commands](docs/analysis/VALIDATION_RULES.md) and [measured results](docs/analysis/VALIDATION_BENCHMARK.md).
 
+Stage 3C computes 24 read-only financial ratios (profitability, liquidity, leverage, coverage, efficiency) with validation gating, explicit proxy labelling and independent benchmark checks. See [ratios methodology and results](docs/analysis/RATIOS.md).
+
 ## Local setup
 
 From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.

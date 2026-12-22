@@ -1,5 +1,15 @@
 # BankRisk project memory
 
+## Milestone 3 · Stage 3C awaiting review
+
+Block 2 architecture (Stages 3C–3G) approved with 6 refinements; Stage 3C only authorized. Added `backend/app/schemas/ratios.py`, `backend/app/analysis/ratios.py`, `scripts/compute_ratios.py`, `scripts/benchmark_ratios.py`, `tests/unit/test_ratios.py` and `docs/analysis/RATIOS.md`. Updated milestone status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A/3B edits.
+
+Implements 24 read-only ratios (profitability, liquidity, leverage, coverage, efficiency) using dynamic-precision `Decimal` arithmetic, exact SHA-256 input verification, metric-specific Stage 3B validation gating, explicit `is_proxy=true` labelling for EBIT/EBITDA/interest-coverage proxies, renamed `cfo_to_cash_interest_paid` (sign-convention gated and distinct from accrual `interest_coverage_proxy`), `current_debt_maturities` double-counting guards, average-balance default (optional `ending_balance`), zero/negative denominator `NOT_APPLICABLE` handling and separate `RatioPresentation` confirmations.
+
+Corpus run (20 PDFs): 892 results — 368 `COMPUTED` (7 `validated`, 361 `provisional`), 291 `INSUFFICIENT_DATA`, 233 `REVIEW_REQUIRED` (162 presentation-only, 28 unresolved input, 23 mixed-document, 20 both); `inputs_unchanged: true`. Infosys FY2025 report-scoped run: 48 results (FY2024–FY2025: 25 `COMPUTED`, 17 `validated`, 8 `provisional`, 19 `INSUFFICIENT_DATA`, 4 `REVIEW_REQUIRED`). Independent Infosys FY2025 benchmark built from `data/analysis/stage3a/infosys_visual_reference.csv`: **`24/24 match`** (14 computed within `1e-26` + 8 `INSUFFICIENT_DATA` + 2 `REVIEW_REQUIRED`). Initial benchmark CSV listed `roe_parent` as `REVIEW_REQUIRED`; verified Stage 3A records the unmapped attribution fields as `insufficient_data`, aligning expectation to `INSUFFICIENT_DATA`.
+
+Tests: `rtk uv run --locked python -m pytest -q` passed `142 passed` (126 baseline + 16 new). `uv run --locked ruff check` passed on all five new Stage 3C Python files. Queued Block 2 refinements for 3D–3G recorded in `docs/analysis/RATIOS.md` (3D contract assets/liabilities evaluation; 3E no % growth from negative bases — report absolute change & loss narrowing/expansion; 3F employee cost warnings require historical/peer context; 3G explicit quartile/percentile/ranking methodology). Stage 3D awaits explicit approval. No commits or pushes.
+
 ## Milestone 3 · Stage 3B awaiting review
 
 Stage 3A approved and Stage 3B authorized. Added backend/app/schemas/validation.py, backend/app/analysis/validation.py, scripts/validate_financials.py, scripts/benchmark_validation.py, tests/unit/test_validation.py and tests/unit/test_validation_regression.py. Added docs/analysis/VALIDATION_RULES.md and VALIDATION_BENCHMARK.md. Updated current milestone status in AGENTS, README, ARCHITECTURE, ROADMAP, PHASE_1 and PREPARATION. No runtime dependencies or catalogue changes.

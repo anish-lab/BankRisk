@@ -18,6 +18,8 @@ Stage 3A uses backend/app/analysis/preparation.py to adapt the existing extracti
 
 Stage 3B uses backend/app/analysis/validation.py and schemas/validation.py for independent accounting checks. Rules consume only directly reported eligible observations from compatible reporting contexts and record exact amounts, calculation lineage and presentation evidence. Results are separate from preparation. See [validation methodology](docs/analysis/VALIDATION_RULES.md).
 
+Stage 3C uses backend/app/analysis/ratios.py and schemas/ratios.py for read-only financial ratios across five categories. It consumes Stage 3A prepared fields and Stage 3B validation results with metric-specific gating, explicit proxy labels, sign-convention checks and dynamic `Decimal` precision. See [ratios methodology](docs/analysis/RATIOS.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).
