@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Milestone 3 · Stage 3G awaiting review
+
+Stage 3F approved and committed locally as `33c12ab` (`feat: implement explainable financial risk warning engine`; not pushed). Added `backend/app/schemas/peers.py`, `backend/app/analysis/peers.py`, `scripts/compare_peers.py`, `scripts/benchmark_peers.py`, `tests/unit/test_peers.py` and `docs/analysis/PEERS.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A–3F edits.
+
+Implements peer comparison and analytical benchmarking across 21 metrics (liquidity, profitability, leverage, working capital, cash flow, 5-year CAGRs) using exact 50-digit `Decimal` arithmetic: R-7 linear-interpolation quantiles (`Q1`/`median`/`Q3`/`IQR` requiring `n>=3`), tie-aware mid-rank percentiles, competition ranking, contextual protection for `employee_cost_ratio`/`nwc_to_revenue`, strict scope/currency/period/standard isolation (never mixes explicit `IFRS` and `IND AS`; optional `--allow-unconfirmed-standard` flags results `provisional`), full excluded-peer transparency and zero modification of Stage 3F risk severities.
+
+Strict FY2025 `IND AS`-only run excluded all `standard=None` and `IFRS` rows cleanly (Wipro only: `16` metrics `n=1`, `5` `n=0`). Opt-in FY2025 run (`--allow-unconfirmed-standard`, `provisional`): `7` metrics `n>=3`, `9` `n=2`, `2` `n=1`, `3` `n=0`; FY2026 run: `5` `n>=3` (incl. 5-year revenue & asset CAGRs), `7` `n=2`, `8` `n=1`, `1` `n=0`; all `inputs_unchanged: true`. Independent FY2025 statistical benchmark: **`6/6 match`**. Tests: **`170 passed in 8.68s`** (`165` baseline + `5` new); Ruff passed on all five new Stage 3G Python files. Block 2 (Stages 3C–3G) complete; Stage 3H, frontend and Git publication await explicit approval.
+
 ## Milestone 3 · Stage 3F awaiting review
 
 Stage 3E approved and committed locally as `c74ae9b` (`feat: implement multi-period financial trends and growth analysis`; not pushed). Added `config/warning_thresholds.yaml`, `backend/app/schemas/warnings.py`, `backend/app/analysis/warnings.py`, `scripts/detect_warnings.py`, `tests/unit/test_warnings.py` and `docs/analysis/WARNINGS.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A–3E edits.

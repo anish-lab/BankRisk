@@ -20,6 +20,8 @@ Stage 3E adds multi-period trends, YoY changes (with negative/zero/sign-flip gua
 
 Stage 3F adds deterministic, explainable financial risk and data-quality screening signals using configurable thresholds in `config/warning_thresholds.yaml`. See [warnings methodology and results](docs/analysis/WARNINGS.md).
 
+Stage 3G adds read-only peer comparisons and analytical benchmarking with exact R-7 quantiles, tie-aware mid-rank percentiles, strict comparability gating and exclusion transparency. See [peer benchmarking methodology and results](docs/analysis/PEERS.md).
+
 ## Local setup
 
 From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.

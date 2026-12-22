@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3F
+## Current status · Milestone 3, Stage 3G
+
+Stage 3G implemented peer comparison and analytical benchmarking across 21 metrics with exact R-7 quantiles, tie-aware mid-rank percentiles, competition ranking, strict scope/currency/period/standard isolation and transparent excluded-peer reporting. Strict `IND AS`-only FY2025 run isolated Wipro cleanly; opt-in FY2025/FY2026 runs produced provisional multi-peer benchmarks (`6/6` independent statistical checks matched). All `170` tests and Ruff checks passed. See [peer benchmarking report](docs/analysis/PEERS.md). Stage 3H awaits separate approval.
+
+## Stage 3F baseline
 
 Stage 3F implemented 12 deterministic, context-aware warning rules separating `financial_risk` from `data_quality`, with illustrative configurable thresholds in `config/warning_thresholds.yaml`, persistence classification and deduplication. Corpus run produced 330 signals (`45 TRIGGERED`: `14 financial_risk`, `31 data_quality`; `158 CLEAR`; `108 INSUFFICIENT_DATA`; `19 REVIEW_REQUIRED`; `0 critical`). All `165` tests and Ruff checks passed. See [warnings report](docs/analysis/WARNINGS.md). Stage 3G awaits separate approval.
 

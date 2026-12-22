@@ -26,6 +26,8 @@ Stage 3E uses backend/app/analysis/trends.py and schemas/trends.py for read-only
 
 Stage 3F uses backend/app/analysis/warnings.py, schemas/warnings.py and config/warning_thresholds.yaml for deterministic, explainable risk and data-quality screening signals with persistence tracking, deduplication and strict source lineage. See [warnings methodology](docs/analysis/WARNINGS.md).
 
+Stage 3G uses backend/app/analysis/peers.py and schemas/peers.py for read-only peer comparisons and analytical benchmarking with exact R-7 quantiles, tie-aware mid-rank percentiles, competition ranking, strict basis/standard isolation and full exclusion transparency. See [peer benchmarking methodology](docs/analysis/PEERS.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).
