@@ -1,0 +1,32 @@
+# Phase 1 · Financial Data Foundation
+
+## Current status · Milestone 2.1
+
+All 20 reports reprocessed. [Reliability report](docs/extraction/RELIABILITY.md) records 106 correct of 110 applicable PDF observations, a real workbook check and a separate scanned-page OCR check. The four unresolved observations are on HCLTech FY2024 page 286. All 71 tests passed. Initial Git publication is approved. Milestone 3 has no approval.
+
+## Milestone 1 acceptance
+
+- Python 3.12 environment and locked dependencies installed. Local Git initialized. Private inputs excluded.
+- Company, statement and observation contracts cover periods, scope, provenance, exact values, missing data and review states.
+- 70 unique definitions span all three statements. Unit tests exercise imports, rejection paths and valid records. See [test results](PROJECT_MEMORY.md).
+- All eight project documents are present. Original files retained.
+
+## Remaining milestones in dependency order
+
+| Milestone | Additional inputs | Acceptance evidence |
+|---|---|---|
+| 2 Extraction | Real PDFs and an Excel sample | Manually benchmark one Infosys report first. Locate three consolidated statements, periods, units and source positions. Support corrections. Then assess TCS, HCLTech and Wipro. |
+| 3 Validation | Extracted records | Reconcile assets, profit and cash with disclosed adjustments and rounding tolerances. Flag missing, conflicting and duplicate data without rewriting values. |
+| 4 Storage | PostgreSQL access and isolated test database | Migrate cleanly, round-trip decimals, deduplicate documents and preserve revisions. |
+| 5 Peers | Mock responses, authorized credentials for live tests | Review three listed suggestions and sources, request only missing periods and support offline fallback. |
+| 6 API | Tested services | Exercise documented upload, review, history and peer endpoints including invalid requests. |
+| 7 Interface | API and Node.js | Demonstrate upload through review, correction, approval and history in a browser. |
+| 8 Integration | Independently verified reference observations | Report correct/extracted, extracted/applicable and correct/applicable counts by company and year before and after corrections. Disclose missing inputs. |
+
+## Milestone 2 results
+
+The [inventory](docs/extraction/REPORT_INVENTORY.md) confirms 20 distinct reports and no missing HCLTech year. The selected Infosys report covers FY2024–25. Independent visual transcription preceded value extraction. PDF processing and benchmarking preceded XLSX implementation.
+
+The [benchmark](docs/extraction/BENCHMARK_RESULTS.md) recorded 58/58 correct for Infosys and 68/70 across the four FY2025 samples. Pooled accuracy was 100%, coverage 97.14%, overall correct 97.14% and false acceptance 0%. TCS total equity in two periods requires review. No accounting validation has run.
+
+All 66 tests passed, including synthetic OCR, spreadsheet, multi-page, number parsing and manual flags. The batch processed all 20 PDFs. Review exports are local. Real XLSX and scanned annual report validation remain open. See [limitations](docs/extraction/KNOWN_LIMITATIONS.md). Stop for approval before M3.

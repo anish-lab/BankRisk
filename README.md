@@ -1,0 +1,42 @@
+# BankRisk
+
+[GitHub repository](https://github.com/anish-lab/BankRisk) · [Main branch history](https://github.com/anish-lab/BankRisk/commits/main/)
+
+Clone the project with `git clone https://github.com/anish-lab/BankRisk.git` and open the BankRisk directory. Financial reports, local exports and credentials are excluded.
+
+BankRisk extracts draft corporate financial observations from PDFs and structured XLSX workbooks. It provides local source previews and manual review flags.
+
+## Local setup
+
+From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.
+
+```powershell
+rtk uv sync --locked
+rtk uv run --locked python -m pytest -q
+```
+
+uv creates .venv from pyproject.toml and uv.lock. No database, API credentials or reports are needed for tests. The blank .env.example is reserved for later. Keep private reports in ignored data/raw/<company>/ folders.
+
+## Guide
+
+- [Purpose](PROJECT.md) and [reliability measurements](docs/extraction/RELIABILITY.md)
+- [Architecture](ARCHITECTURE.md) and [financial definitions](DATA_DICTIONARY.md)
+- [Phase 1](PHASE_1.md), [roadmap](ROADMAP.md) and [development record](PROJECT_MEMORY.md)
+- [Contributor instructions](AGENTS.md)
+
+## Inspect and review
+
+Run these from the project root. The inventory scans all PDFs in data/raw company subfolders. Original documents, generated exports and reference data are local only. Substitute your own input and resulting hash folder. The test suite uses synthetic data.
+
+```powershell
+rtk uv run --locked python -m scripts.inspect_report
+rtk uv run --locked python -m scripts.review_summary
+rtk uv run --locked python -m scripts.extract_report data/raw/Infosys/FY2025.pdf --company "Infosys Limited"
+rtk uv run --locked python -m scripts.benchmark_extraction data/reference/Infosys/FY2025/reference_figures.csv data/processed/Infosys/FY2025/a2b9acdfbe79586f/statements.json
+```
+
+Run scripts.review_summary after exports exist. It reads PDF results and source-matched reference CSVs. The optional baseline snapshot is local only. Probable signature and footer content is separated into page_content.csv. Uncertain candidates stay in review_required.csv. All rows remain in observations.csv.
+
+Use an XLSX path for workbooks. Where scope and currency are omitted from a balance sheet, --workbook-context accepts a local JSON file with sheet, scope, currency and evidence. Supply independently verified information only. For sparse image PDF pages add --ocr and set TESSDATA_PREFIX to the Tesseract tessdata directory with eng.traineddata. Specify the legal name if company detection is uncertain.
+
+Open preview.md in the printed output directory. Inspect the original page and table. To flag a row, put its ID on a separate line in flags.txt and rerun extraction. Its raw text remains available in review_required.csv and its amount becomes null. statements.json includes page warnings. See [results](docs/extraction/BENCHMARK_RESULTS.md) and [limitations](docs/extraction/KNOWN_LIMITATIONS.md).
