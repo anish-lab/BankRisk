@@ -20,6 +20,8 @@ Stage 3B uses backend/app/analysis/validation.py and schemas/validation.py for i
 
 Stage 3C uses backend/app/analysis/ratios.py and schemas/ratios.py for read-only financial ratios across five categories. It consumes Stage 3A prepared fields and Stage 3B validation results with metric-specific gating, explicit proxy labels, sign-convention checks and dynamic `Decimal` precision. See [ratios methodology](docs/analysis/RATIOS.md).
 
+Stage 3D uses backend/app/analysis/working_capital.py and schemas/working_capital.py for read-only working capital and cash flow analysis using exact period lengths, average balances, sign-convention confirmations and contract-balance disclosure notes. See [working capital methodology](docs/analysis/WORKING_CAPITAL.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

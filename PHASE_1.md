@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3C
+## Current status · Milestone 3, Stage 3D
+
+Stage 3D implemented 16 read-only working capital and cash flow metrics with exact day counts, average balances, sign-convention gating and contract-balance disclosure evaluation. Corpus run produced 548 results (`106 COMPUTED`, `354 INSUFFICIENT_DATA`, `88 REVIEW_REQUIRED`; `6 validated`, `100 provisional`). Independent Infosys FY2025 benchmark matched `14/14` expected outcomes (`10` computed + `4` unavailable). All `151` tests and Ruff checks passed. See [working capital report](docs/analysis/WORKING_CAPITAL.md). Stage 3E awaits separate approval.
+
+## Stage 3C baseline
 
 Stage 3C implemented 24 read-only financial ratios across profitability, liquidity, leverage, coverage and efficiency with metric-specific Stage 3B gating, explicit proxy labelling and `cfo_to_cash_interest_paid` separation. Corpus run produced 892 results (`368 COMPUTED`, `291 INSUFFICIENT_DATA`, `233 REVIEW_REQUIRED`; `7 validated`, `361 provisional`). Independent Infosys FY2025 benchmark matched `24/24` expected outcomes (`14` computed + `10` unavailable/gated). All `142` tests and Ruff checks passed. See [ratios report](docs/analysis/RATIOS.md). Stage 3D awaits separate approval.
 

@@ -1,5 +1,15 @@
 # BankRisk project memory
 
+## Milestone 3 · Stage 3D awaiting review
+
+Stage 3C approved and committed locally as `d426d5a` (`feat: implement financial ratio analysis engine`; not pushed). Added `backend/app/schemas/working_capital.py`, `backend/app/analysis/working_capital.py`, `scripts/analyze_working_capital.py`, `scripts/benchmark_working_capital.py`, `tests/unit/test_working_capital.py` and `docs/analysis/WORKING_CAPITAL.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A/3B/3C edits.
+
+Implements 16 read-only working capital and cash flow metrics (`net_working_capital`, `operating_working_capital`, `nwc_to_revenue`, `dso`, `dio`, `dpo`, `cash_conversion_cycle`, `free_cash_flow`, `fcf_margin`, `cfo_to_pat`, `cfo_to_ebitda_proxy`, `capex_to_da`, `accruals_to_assets`, `dividend_payout_to_cfo`, `dividend_payout_to_fcf`, `cash_flow_pattern`) using exact `(end - start).days + 1` period lengths, multiply-before-divide day calculations, average balances, sign-convention gating (`capital_expenditure_sign`, `dividends_paid_sign`), `is_proxy=true` on `cfo_to_ebitda_proxy`, strict missing-component propagation, Stage 3B `FAIL` gating and SHA-256 input verification.
+
+Contract assets/liabilities evaluation: found 272 quarantined rows mentioning contract/unbilled/unearned balances across TCS, HCLTech, Wipro and Infosys, but labels are inconsistent, combined or font-corrupted (and Infosys lists combined `Trade receivables and unbilled revenue` on cash flow). Deferred catalog additions until extraction mapping and independent PDF note verification are approved; assumption explicitly recorded on `operating_working_capital`, `dso` and `cash_conversion_cycle`.
+
+Caught and fixed 2 bugs during testing: explicit `status="COMPUTED"` on `cash_conversion_cycle` omitted `value=ccc_val`; day-turnover division-before-multiplication introduced `1e-38` error on leap-year `366/366`. Corpus run (20 PDFs): 548 results — 106 `COMPUTED` (6 `validated`, 100 `provisional`), 354 `INSUFFICIENT_DATA`, 88 `REVIEW_REQUIRED` (47 presentation-only, 25 unresolved input, 9 mixed-document, 7 both); `inputs_unchanged: true`. Infosys FY2025 scoped run: 32 results (21 `COMPUTED`: 14 `validated`, 7 `provisional`; 11 `INSUFFICIENT_DATA`). Independent Infosys FY2025 benchmark: **`14/14 match`** (10 computed + 4 unavailable; exact `diff=0` on NWC and FCF). Tests: **`151 passed in 8.90s`**; Ruff passed on all five new Stage 3D Python files. Stage 3E awaits approval. No commits for 3D and no pushes.
+
 ## Milestone 3 · Stage 3C awaiting review
 
 Block 2 architecture (Stages 3C–3G) approved with 6 refinements; Stage 3C only authorized. Added `backend/app/schemas/ratios.py`, `backend/app/analysis/ratios.py`, `scripts/compute_ratios.py`, `scripts/benchmark_ratios.py`, `tests/unit/test_ratios.py` and `docs/analysis/RATIOS.md`. Updated milestone status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A/3B edits.

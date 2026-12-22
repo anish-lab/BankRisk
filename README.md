@@ -14,6 +14,8 @@ Stage 3B reconciles financial statements using source-aware equations, precise d
 
 Stage 3C computes 24 read-only financial ratios (profitability, liquidity, leverage, coverage, efficiency) with validation gating, explicit proxy labelling and independent benchmark checks. See [ratios methodology and results](docs/analysis/RATIOS.md).
 
+Stage 3D adds 16 read-only working capital and cash flow metrics (NWC, OWC, DSO/DIO/DPO/CCC, FCF, CFO/PAT, accruals, payout and cash-flow pattern) with exact day counts and sign-convention checks. See [working capital methodology and results](docs/analysis/WORKING_CAPITAL.md).
+
 ## Local setup
 
 From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.
