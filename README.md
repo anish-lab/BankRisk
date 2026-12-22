@@ -2,9 +2,15 @@
 
 [GitHub repository](https://github.com/anish-lab/BankRisk) · [Main branch history](https://github.com/anish-lab/BankRisk/commits/main/)
 
+[Verified initial source snapshot through Milestone 2.1](https://github.com/anish-lab/BankRisk/tree/4d45ea320c0606df448611e5ad944d090a58f67f)
+
 Clone the project with `git clone https://github.com/anish-lab/BankRisk.git` and open the BankRisk directory. Financial reports, local exports and credentials are excluded.
 
 BankRisk extracts draft corporate financial observations from PDFs and structured XLSX workbooks. It provides local source previews and manual review flags.
+
+Stage 3A adds read-only preparation of financial inputs. It groups observations by financial context, preserves evidence and exposes provisional, insufficient-data and review-required states. See [preparation methodology and run instructions](docs/analysis/PREPARATION.md).
+
+Stage 3B reconciles financial statements using source-aware equations, precise decimal rounding tolerances and separate validation results. See [validation rules and commands](docs/analysis/VALIDATION_RULES.md) and [measured results](docs/analysis/VALIDATION_BENCHMARK.md).
 
 ## Local setup
 

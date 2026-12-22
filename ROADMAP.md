@@ -5,7 +5,10 @@
 | Phase 1, M1 | Environment, financial contracts, catalogue and tests | Complete |
 | Phase 1, M2 | PDF batch, review previews and XLSX reader | Implemented |
 | Phase 1, M2.1 | Label recovery, review routing, expanded references and real format checks | Ready for review |
-| Phase 1, M3–M4 | Accounting checks and PostgreSQL history | Planned |
+| Phase 1, M3A | Financial input preparation and eligibility | Implemented, awaiting review |
+| Phase 1, M3B | Accounting validation and reconciliation | Implemented, awaiting review |
+| Phase 1, M3C–M3I | Ratios, working capital, trends, warnings, comparisons and reporting | Awaiting approval for M3C |
+| Phase 1, M4 | PostgreSQL history | Planned |
 | Phase 1, M5–M7 | Peer discovery, API and analyst interface | Planned |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |

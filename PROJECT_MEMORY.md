@@ -1,6 +1,40 @@
 # BankRisk project memory
 
+## Milestone 3 · Stage 3B awaiting review
+
+Stage 3A approved and Stage 3B authorized. Added backend/app/schemas/validation.py, backend/app/analysis/validation.py, scripts/validate_financials.py, scripts/benchmark_validation.py, tests/unit/test_validation.py and tests/unit/test_validation_regression.py. Added docs/analysis/VALIDATION_RULES.md and VALIDATION_BENCHMARK.md. Updated current milestone status in AGENTS, README, ARCHITECTURE, ROADMAP, PHASE_1 and PREPARATION. No runtime dependencies or catalogue changes.
+
+Rules use independent extracted observations with exact Decimal arithmetic and half-last-displayed-digit rounding bounds. They retain both sides, differences, statuses and source lineage. Missing subtotal expected amounts are separately calculated, and cannot repair the original records. Income, tax, equity components and cash bridges require explicit report-specific presentation confirmation where definitions could differ. Repeated/circular operands and incompatible source contexts require review or rejection. No statement-wide blocking is applied.
+
+Re-rendered Infosys FY2025 and comparative statements and note 2.9, and recorded four extra share-capital and other-equity reference cells. Rechecked HCLTech, TCS and Wipro Ind AS FY2025 balance sheets and their comparative columns. Cash note confirms the cash definition for Infosys; FX appears outside net movement. The two income statement tax subtotals are unreported and the six attribution cells remain unresolved. Separate reference and expected calculation data live under ignored data/analysis/stage3b. No original extraction, preparation or prior reference files were altered.
+
+Corpus run: 669 checks, 134 PASS (9 source-reference matched, 125 provisional), 0 FAIL, 387 INSUFFICIENT_DATA, 148 REVIEW_REQUIRED. 44/44 completed report-specific benchmark comparisons matched independently checked figures and arithmetic; 14/14 unavailable outcomes matched. All 58 expected outcomes matched. Source data correctness remains separate from arithmetic correctness. See [benchmark](docs/analysis/VALIDATION_BENCHMARK.md).
+
+Baseline 94 tests passed; final full suite 124 tests passed including 30 new tests. Ruff passed on all six new Python files after cleanup of style and loop-binding warnings. All 20 source documents and represented extraction export hashes and Stage 3A prepared JSON unchanged. Stage 3C awaits explicit approval. Local branch and existing documentation modifications preserved. No commits, pushes, new services or deployment.
+
+### Option A audit close-out
+
+Audited `schemas/validation.py`, `analysis/validation.py`, `scripts/validate_financials.py` and `scripts/benchmark_validation.py` with no code changes. Confirmed additive/subtractive formulas, dynamic `Decimal` precision, inclusive half-last-digit rounding bounds, zero vs null handling, no zero-denominator operations and strict input immutability. Live checks: `rtk uv run --locked python -m pytest -q` passed `124 passed in 1.52s`; `uvx --offline ruff check` passed on all six Stage 3B Python files (`ruff` is not declared in `pyproject.toml` dev group). All four company benchmarks matched (`infosys` 34/34, `HCLTech` 8/8, `TCS` 8/8, `Wipro` 8/8; `inputs_unchanged: true`). Of 148 `REVIEW_REQUIRED` checks: 99 are missing presentation confirmation only, 33 combine missing presentation with data/context issues (25 mixed-document, 8 unresolved input), and 16 are data/context issues only (12 TCS unresolved input, 4 TCS FY2022 mixed-document). Two Infosys `BS-007` PASS checks are marked `provisional` in Stage 3B JSON because `equity_share_capital`/`other_equity` are `not_checked` in the Stage 3A snapshot (verified separately in the Stage 3B supplementary reference CSV). No unverified presentations approved; no Stage 3C work, commits or pushes.
+
+### Post-approval cleanup
+
+Stage 3B approved. Completed two requested minor improvements without modifying extraction, preparation or validation rules: pinned `ruff==0.17.8` in `pyproject.toml` `[dependency-groups] dev` and updated `uv.lock` (`uv sync --locked` installed it); generalized `scripts/benchmark_validation.py` via `parse_expected()` to accept explicit `expected`/`actual`/`tolerance` columns with `unit` (validated against `SCALE`) and optional `currency` (checked against `r.target.basis.currency`), while preserving backward compatibility with legacy `*_crores` CSVs and rejecting mixed columns or unsupported units. Added two regression tests in `tests/unit/test_validation_regression.py`. Final checks: `rtk uv run --locked python -m pytest -q` passed `126 passed in 3.25s`; `uv run --locked ruff check` passed on all six Stage 3B Python files; all four legacy company benchmarks re-verified (`infosys` 34/34, `HCLTech` 8/8, `TCS` 8/8, `Wipro` 8/8). Stage 3C not started; no commits or pushes.
+
+## Milestone 3 · Stage 3A awaiting review
+
+The user approved the local branch feature/financial-validation-analysis and Stage 3A only. Created the branch from published 4d45ea3, preserving the three commits and the pending README and memory changes. Added backend/app/schemas/analysis.py, backend/app/analysis/__init__.py and preparation.py, scripts/prepare_financials.py and tests/unit/test_preparation.py. No new dependency or catalogue changes. Updated README, AGENTS, PHASE_1, ARCHITECTURE, ROADMAP and docs/analysis/PREPARATION.md.
+
+Preparation uses the existing 70 definitions and groups by company, scope, standard, currency and reporting dates. It retains composite source IDs and checks raw/normalized amounts and source hashes. Identical values are grouped, rounding overlap is provisional and unresolved conflicting values remain withheld. Individual eligibility requests depend only on their specified fields. Unknown standards remain explicit. No accounting equations or ratios have been run.
+
+Re-rendered original Infosys PDF 274–277 and 283–284 with Poppler. Transcribed 78 numeric cells and two unreported tax subtotal entries to a new local visual reference independently of the parser. The comparison matched 72 cells and left six attribution cells unresolved. The original reference file and all extraction exports were preserved. Formula correctness will be assessed independently in subsequent stages.
+
+The corpus run checked all 20 source documents and extraction exports. All hashed inputs remained unchanged. Across 2,612 prepared field keys, 1,344 are provisional, 1,219 insufficient data and 49 review required. Quarantine retains 6,210 unmapped or unassignable candidates. Four primary reports lack selected consolidated income and cash flow inputs. See [Stage 3A report](docs/analysis/PREPARATION.md) for detailed counts, assumptions and commands.
+
+Tests: baseline 71 passed. Final locked suite 94 passed including 23 new tests. Ruff passed for new files after formatting. M3B awaits explicit approval. Changes remain local and uncommitted; no push.
+
 ## Initial GitHub synchronization
+
+Published and verified on main via normal push. A fresh remote clone matched all 35 file paths, modes and object hashes and all three commit IDs. Foundation 554290e51ebb77c1695541a289062d5e7ad83769, extraction f0164b9d97f98ebc950bc00079c03f92381c9ed8, documentation 4d45ea320c0606df448611e5ad944d090a58f67f. GitHub HEAD points to main. This post-publication verification note and README snapshot link are local pending a future authorized commit. Milestone 3 remains paused.
 
 Approved for [anish-lab/BankRisk](https://github.com/anish-lab/BankRisk) on main, with no Milestone 3 authorization. The remote advertised no refs at preflight. The three-commit publication includes foundation 554290e51ebb77c1695541a289062d5e7ad83769, extraction f0164b9d97f98ebc950bc00079c03f92381c9ed8 and the documentation commit containing this entry. See [main history](https://github.com/anish-lab/BankRisk/commits/main/) for the documentation hash. The locked preflight suite passed all 71 tests.
 

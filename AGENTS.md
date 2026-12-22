@@ -1,6 +1,6 @@
 # BankRisk contributor instructions
 
-Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Milestone 2.1 is the last authorized milestone. Wait for explicit approval before Milestone 3 or Git publication.
+Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Milestone 3 Stage 3B is the last authorized implementation stage. Await review and explicit approval for Stage 3C and any Git publication.
 
 Keep reference transcriptions independent of extraction. Report accuracy, coverage, overall correct rate and false acceptance together. Keep previews and flags local. Preserve original PDFs and do not hardcode their labels, numbers or pages into company-specific logic.
 

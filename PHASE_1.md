@@ -1,8 +1,18 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 2.1
+## Current status · Milestone 3, Stage 3B
 
-All 20 reports reprocessed. [Reliability report](docs/extraction/RELIABILITY.md) records 106 correct of 110 applicable PDF observations, a real workbook check and a separate scanned-page OCR check. The four unresolved observations are on HCLTech FY2024 page 286. All 71 tests passed. Initial Git publication is approved. Milestone 3 has no approval.
+Stage 3B evaluated 669 accounting checks across existing prepared records. 134 passed, 387 lacked necessary data and 148 required review. The four-company source-specific development benchmark matched 58 expected outcomes, consisting of 44 completed equations and 14 correctly unavailable checks. The original 94 tests and 30 new tests passed. See [validation benchmark](docs/analysis/VALIDATION_BENCHMARK.md) and [rules](docs/analysis/VALIDATION_RULES.md). Stage 3C awaits separate approval.
+
+## Stage 3A baseline
+
+Stage 3A has been implemented and tested on 20 existing PDF exports. It prepares metric-specific inputs and retains source provenance. The original 71 tests and 23 new tests passed. Independent visual reference checking matched 72 of 78 reported Infosys cells. Six remain missing or in review, and two tax subtotal cells were unavailable in the statement. See [preparation report](docs/analysis/PREPARATION.md).
+
+Stage 3A was reviewed and approved.
+
+## Milestone 2.1 baseline
+
+All 20 reports reprocessed. [Reliability report](docs/extraction/RELIABILITY.md) records 106 correct of 110 applicable PDF observations, a real workbook check and a separate scanned-page OCR check. The four unresolved observations are on HCLTech FY2024 page 286. All 71 tests passed. Initial Git publication was completed.
 
 ## Milestone 1 acceptance
 

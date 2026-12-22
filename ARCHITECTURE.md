@@ -14,6 +14,10 @@ backend/app/extraction.py handles PDF layout, field mapping, period detection an
 
 ## Planned boundaries
 
+Stage 3A uses backend/app/analysis/preparation.py to adapt the existing extraction JSON to immutable contracts in schemas/analysis.py. It preserves the original source IDs and hashes, tests reference agreements independently and resolves inputs by reporting basis and exact dates. Missing fields and conflicting evidence remain explicit. Each later calculation can request the particular fields it needs using the eligibility function. See [preparation design](docs/analysis/PREPARATION.md).
+
+Stage 3B uses backend/app/analysis/validation.py and schemas/validation.py for independent accounting checks. Rules consume only directly reported eligible observations from compatible reporting contexts and record exact amounts, calculation lineage and presentation evidence. Results are separate from preparation. See [validation methodology](docs/analysis/VALIDATION_RULES.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).
