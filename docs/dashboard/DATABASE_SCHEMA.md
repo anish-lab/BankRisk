@@ -1,0 +1,77 @@
+# Phase 3H-1 · Database Foundation & Schema Reference
+
+SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `docker-compose.yml`), designed for zero-loss `Decimal` storage, SHA-256 document deduplication, append-only observation/audit history, and clean handoff to Phase 3H-2 (FastAPI) and Codex.
+
+## Exact Decimal & Cross-Dialect Types (`backend/app/db/base.py`)
+
+- **`ExactDecimal`**: PostgreSQL stores **unconstrained `NUMERIC`** (arbitrary precision & scale, zero float rounding). SQLite stores canonical decimal strings in **`TEXT`** (avoiding SQLite `REAL` affinity). Rejects `bool`, `NaN`, and `Infinity`.
+- **`JSONDoc`**: `JSONB` on PostgreSQL, `JSON` on SQLite.
+- **`UUIDType`**: Native `UUID` on PostgreSQL, cross-dialect `Uuid(as_uuid=True)` elsewhere.
+
+## Tables (`alembic/versions/0001_initial_schema.py`)
+
+| Table | Purpose & Key Guarantees |
+|---|---|
+| `users` | Auth accounts (`email` unique, `password_hash`, `role` in `viewer \| analyst \| admin`, `is_active`) |
+| `companies` | Unrestricted issuers (`legal_name` unique, optional `isin` unique, `ticker`, `sector`, `reporting_currency`) |
+| `documents` | Uploaded reports keyed by unique `sha256` (`CHAR(64)` check), `format` (`pdf \| xlsx`), `storage_path` |
+| `processing_jobs` | DB-backed persistent job queue (`pending \| running \| completed \| failed \| cancelled`) surviving restarts |
+| `statements` | Statement headers scoped by `(document_id, context_key)` unique key (safe with nullable `period_start` / `accounting_standard`) |
+| `observations` | **Append-only.** Unique `(statement_id, source_row_id)`, `ExactDecimal` `reported_value`/`normalized_value`, `supersedes_id` self-FK, `missing_reason` check |
+| `manual_flags` | Append-only flag history per observation |
+| `presentation_contexts` | Reviewed `3B`/`3C`/`3D` presentation confirmations with pages, notes and reviewer FK |
+| `analysis_runs` | Versioned runs (`3A..3G` or `pipeline`), `parent_run_id`, `input_hashes_json`, `threshold_version` |
+| `validation_results` | Stage `3B` checks with `ExactDecimal` `actual`, `expected`, `difference`, `tolerance` |
+| `metric_results` | Unified Stage `3C` ratios & `3D` WC/CF metrics with `ExactDecimal` `value`, `numerator`, `denominator`, `is_proxy`, `data_quality` |
+| `trend_results` | Stage `3E` rows (`yoy \| cagr \| profit_vs_cash \| series \| consistency`) |
+| `warning_signals` | Stage `3F` signals with `ExactDecimal` `observed_value`/`threshold_value`, `dedup_key`, `signal_kind` |
+| `peer_comparisons` | Stage `3G` peer stats with `ExactDecimal` `median`, `q1`, `q3`, `target_percentile`, `comparison_quality` |
+| `audit_events` | **Append-only.** Immutable trail for uploads, corrections, flags, and runs |
+
+### Append-Only Enforcement
+
+- **ORM layer (all dialects):** SQLAlchemy `before_update` and `before_delete` listeners on `Observation` and `AuditEvent` raise `ValueError`.
+- **Database layer (PostgreSQL):** Alembic migration `0001_initial_schema` installs `bankrisk_forbid_mutation()` triggers (`trg_observations_append_only`, `trg_audit_events_append_only`) blocking raw SQL `UPDATE`/`DELETE`.
+
+## Developer Commands
+
+```powershell
+# 1. Start PostgreSQL 16 (defaults to host port 5433 to avoid shadowing host Postgres on 5432)
+docker compose up -d postgres
+
+# 2. Configure .env (copy from .env.example; never commit .env)
+#    DATABASE_URL=postgresql+psycopg://bankrisk:bankrisk_local_dev@localhost:5433/bankrisk
+#    TEST_DATABASE_URL=postgresql+psycopg://bankrisk:bankrisk_local_dev@localhost:5433/bankrisk
+
+# 3. Apply Alembic migrations
+rtk uv run --locked alembic upgrade head
+
+# 4. Import local extraction corpus (idempotent, read-only on source files)
+rtk uv run --locked python -m scripts.import_local_corpus --root data/processed
+
+# 5. Run full test suite (with live PG16 via TEST_DATABASE_URL)
+rtk uv run --locked python -m pytest -q
+rtk uv run --locked ruff check backend/app/db alembic/env.py alembic/versions/0001_initial_schema.py scripts/import_local_corpus.py tests/unit/test_database.py
+```
+
+## Live PostgreSQL 16 Verification Results
+
+- **Environment:** Docker Desktop `29.1.2`, `postgres:16-alpine` (**PostgreSQL 16.16**), mapped to host port **`5433`** (avoiding collision with host Windows service `postgresql-x64-18` on `5432`).
+- **Alembic migrations:** `alembic upgrade head` → `0001_initial_schema (head)`, plus full `upgrade → downgrade → upgrade` round-trip verified live on PostgreSQL 16.16.
+- **Full test suite (with live `TEST_DATABASE_URL`):** **`178 passed in 20.56s`** (`0` skipped, `0` failed, `0` warnings) — including `test_live_postgresql_migrations_and_triggers` verifying:
+  - Ultra-high-precision `Decimal` round-trip (`123456789012345678901234567890.000000000001`, `0.1641204981899999999999999999`) with zero float drift.
+  - SHA-256 document deduplication (application helper + DB unique constraint).
+  - `record_correction()` appending `manually_corrected` rows with `supersedes_id` + `AuditEvent` while preserving originals.
+  - Transaction rollback leaving zero partial records.
+- **Append-only trigger checks directly via `psql` against imported data:**
+  - `UPDATE observations` → `ERROR: Table observations is append-only; insert a new row instead of UPDATE`.
+  - `DELETE FROM audit_events` → `ERROR: Table audit_events is append-only; insert a new row instead of DELETE`.
+- **Two-pass idempotent corpus import directly into PostgreSQL 16.16 (`data/processed/`, 21 exports):**
+  - Run 1: `5` companies, `21` documents, `164` statements, `2,238` observations, `21` audit events (`6,144` unmapped & `128` incomplete context skipped), **`inputs_unchanged: true`**.
+  - Run 2: `21` documents skipped, **`0` new rows created**, **`inputs_unchanged: true`**.
+- **Ruff:** `uv run --locked ruff check` passed on all Phase 3H-1 Python files (`All checks passed!`).
+- **Git hygiene:** Zero `.env`, database volumes, `.sqlite`, `.db`, or `data/` files tracked in Git.
+
+## Next Phase (Handoff to Phase 3H-2)
+
+Phase 3H-2 (FastAPI core, Pydantic API schemas, Argon2 + JWT auth/RBAC, centralized error handling, `pydantic-settings`, API versioning) awaits review and explicit approval.

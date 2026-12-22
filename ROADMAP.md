@@ -11,10 +11,10 @@
 | Phase 1, M3D | Working capital and cash flow analysis | Complete, committed locally |
 | Phase 1, M3E | Multi-period trends and growth analysis | Complete, committed locally |
 | Phase 1, M3F | Financial warnings and risk signals engine | Complete, committed locally |
-| Phase 1, M3G | Peer comparison and analytical benchmarking | Implemented, awaiting review |
-| Phase 1, M3H–M3I | Analyst reporting and final Block 2 integration | Awaiting approval for M3H |
-| Phase 1, M4 | PostgreSQL history | Planned |
-| Phase 1, M5–M7 | Peer discovery, API and analyst interface | Planned |
+| Phase 1, M3G | Peer comparison and analytical benchmarking | Complete, pushed on feature branch |
+| Phase 1, M3H-1 | Database foundation (PostgreSQL 16, SQLAlchemy 2, Alembic, corpus importer) | Implemented, awaiting review |
+| Phase 1, M3H-2–M3H-4 | FastAPI core, Stage 3A–3G integration, REST API layer | Awaiting approval for 3H-2 |
+| Phase 1, M4–M7 | React/TypeScript frontend (Codex ownership) and end-to-end integration | Planned |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |
 | Phase 3 | Portfolio and stress analysis | Outside current scope |

@@ -28,6 +28,8 @@ Stage 3F uses backend/app/analysis/warnings.py, schemas/warnings.py and config/w
 
 Stage 3G uses backend/app/analysis/peers.py and schemas/peers.py for read-only peer comparisons and analytical benchmarking with exact R-7 quantiles, tie-aware mid-rank percentiles, competition ranking, strict basis/standard isolation and full exclusion transparency. See [peer benchmarking methodology](docs/analysis/PEERS.md).
 
+Phase 3H-1 adds the SQLAlchemy 2 + Alembic database foundation under `backend/app/db/` and `alembic/` targeting PostgreSQL 16 (`docker-compose.yml`), using `ExactDecimal` (`NUMERIC` on PG / canonical `TEXT` on SQLite), SHA-256 document deduplication, persistent `processing_jobs`, and append-only `observations`/`audit_events` (ORM listeners + PG triggers). See [database schema reference](docs/dashboard/DATABASE_SCHEMA.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

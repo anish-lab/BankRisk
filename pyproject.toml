@@ -10,6 +10,9 @@ dependencies = [
     "pdfplumber>=0.11.11",
     "pillow>=13.0.0",
     "openpyxl>=3.1.5",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.14,<2",
+    "psycopg[binary]>=3.2,<4",
 ]
 
 [dependency-groups]
@@ -18,3 +21,6 @@ dev = ["pytest>=8,<10", "ruff==0.17.8"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
+markers = [
+    "postgres: integration tests requiring a running PostgreSQL 16 instance (TEST_DATABASE_URL)",
+]
