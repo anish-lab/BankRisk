@@ -108,6 +108,7 @@ class ProfitVsCashResult(Contract):
 
 class ConsistencyIssue(Contract):
     company: str
+    basis: Basis | None = None
     issue_type: Literal[
         "multiple_standards",
         "multiple_scopes",

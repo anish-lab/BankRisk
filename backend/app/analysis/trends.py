@@ -302,6 +302,7 @@ def _detect_basis_issues(fields) -> list[ConsistencyIssue]:
             issues.append(
                 ConsistencyIssue(
                     company=key.basis.company,
+                    basis=key.basis,
                     issue_type="restatement_conflict",
                     detail=f"Conflicting candidates for {key.code}@{key.end} ({key.basis.scope}, {key.basis.standard})",
                     affected_ends=(key.end,),
@@ -360,6 +361,7 @@ def _compute_yoy(
         issues.append(
             ConsistencyIssue(
                 company=basis.company,
+                basis=basis,
                 issue_type="non_consecutive_period",
                 detail=f"{metric_code}: gap between {p_prev.end} and {p_curr.end}",
                 affected_ends=(p_prev.end, p_curr.end),
@@ -375,6 +377,7 @@ def _compute_yoy(
         issues.append(
             ConsistencyIssue(
                 company=basis.company,
+                basis=basis,
                 issue_type="period_length_mismatch",
                 detail=f"{metric_code}: {p_prev.period_days}d vs {p_curr.period_days}d",
                 affected_ends=(p_prev.end, p_curr.end),
@@ -808,6 +811,7 @@ def analyze_trends(fields, ratios=(), wc_results=()) -> TrendReport:
                     consistency_issues.append(
                         ConsistencyIssue(
                             company=basis.company,
+                            basis=basis,
                             issue_type="missing_intermediate_year",
                             detail=f"{code} ({basis.scope}, {basis.standard}): gap between {p1.end} and {p2.end}",
                             affected_ends=(p1.end, p2.end),

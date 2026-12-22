@@ -963,7 +963,7 @@ def detect_warnings(
                 )
             )
     for iss in trends.consistency_issues:
-        b = basis_by_company.get(iss.company, [None])[0]
+        b = iss.basis or basis_by_company.get(iss.company, [None])[0]
         if b is None:
             continue
         sev = (

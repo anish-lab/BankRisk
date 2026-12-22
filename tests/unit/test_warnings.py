@@ -250,3 +250,31 @@ def test_determinism_immutability_and_no_duplicates():
     assert len(keys) == len(set(keys))
     assert load_thresholds().version == "1.0"
     assert RatioPresentation and WorkingCapitalPresentation
+
+
+def test_consistency_issue_preserves_exact_basis_in_warnings():
+    rows = [
+        rec("total_assets", "1000", date(2025, 3, 31), standard="IFRS", id="ta_ifrs"),
+        rec(
+            "total_assets",
+            "1000",
+            date(2025, 3, 31),
+            standard="IND AS",
+            id="ta_indas_1",
+        ),
+        rec(
+            "total_assets",
+            "1500",
+            date(2025, 3, 31),
+            standard="IND AS",
+            id="ta_indas_2",
+        ),
+    ]
+    _, report = run_pipeline(rows)
+    rc = [
+        w
+        for w in report.warnings
+        if w.rule_id == "DQ-002" and "restatement_conflict" in w.dedup_key
+    ]
+    assert len(rc) == 1
+    assert rc[0].basis.standard == "IND AS"

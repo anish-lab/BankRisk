@@ -1,5 +1,9 @@
 # BankRisk project memory
 
+## Block 2 · Cross-stage integration audit (Stages 3C–3G)
+
+Performed full read-only integration audit across Stages `3A–3G` (all 9 snapshots, upstream SHA-256 hash chain, observation ID traceability, duplicate keys, formula consistency, null/severity/Decimal invariants, proxy labelling, contextual metric protection, strict standard isolation, zero `3C`/`3D` metric overlap, and immutability). All `15/15` automated checks passed. Caught and fixed **1 genuine integration defect** (`3E → 3F` `DQ-002`): `ConsistencyIssue` lacked an explicit `basis`, causing `warnings.py` to attach TCS `standalone` restatement conflicts to `consolidated` and Wipro `IND AS` conflicts to `IFRS`. Added optional `basis: Basis | None = None` to `ConsistencyIssue` (`schemas/trends.py`), populated it in `analysis/trends.py`, preferred `iss.basis` in `analysis/warnings.py`, and added regression test `test_consistency_issue_preserves_exact_basis_in_warnings`. Regenerated `stage3e` and `stage3f` snapshots and verified exact basis attribution. Full suite: **`171 passed in 9.92s`**; full Stage `3A–3G` Ruff check: **`All checks passed!`**. See [Block 2 audit report](docs/analysis/BLOCK2_AUDIT.md). Awaiting approval to commit the audit fix and publish Block 2 (`3C–3G`). No pushes, merges or Stage 3H work.
+
 ## Milestone 3 · Stage 3G awaiting review
 
 Stage 3F approved and committed locally as `33c12ab` (`feat: implement explainable financial risk warning engine`; not pushed). Added `backend/app/schemas/peers.py`, `backend/app/analysis/peers.py`, `scripts/compare_peers.py`, `scripts/benchmark_peers.py`, `tests/unit/test_peers.py` and `docs/analysis/PEERS.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A–3F edits.
