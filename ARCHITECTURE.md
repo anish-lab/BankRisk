@@ -24,6 +24,8 @@ Stage 3D uses backend/app/analysis/working_capital.py and schemas/working_capita
 
 Stage 3E uses backend/app/analysis/trends.py and schemas/trends.py for read-only multi-period trends, YoY changes, exact `Decimal` CAGRs, profit-vs-cash divergence, deterioration indicators and basis/period consistency checks. See [trends methodology](docs/analysis/TRENDS.md).
 
+Stage 3F uses backend/app/analysis/warnings.py, schemas/warnings.py and config/warning_thresholds.yaml for deterministic, explainable risk and data-quality screening signals with persistence tracking, deduplication and strict source lineage. See [warnings methodology](docs/analysis/WARNINGS.md).
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

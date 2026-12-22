@@ -18,6 +18,8 @@ Stage 3D adds 16 read-only working capital and cash flow metrics (NWC, OWC, DSO/
 
 Stage 3E adds multi-period trends, YoY changes (with negative/zero/sign-flip guards), exact `Decimal` CAGRs, profit-vs-cash divergence, deterioration indicators and basis/period consistency checks. See [trends methodology and results](docs/analysis/TRENDS.md).
 
+Stage 3F adds deterministic, explainable financial risk and data-quality screening signals using configurable thresholds in `config/warning_thresholds.yaml`. See [warnings methodology and results](docs/analysis/WARNINGS.md).
+
 ## Local setup
 
 From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.

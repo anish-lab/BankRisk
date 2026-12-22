@@ -9,8 +9,9 @@
 | Phase 1, M3B | Accounting validation and reconciliation | Complete, pushed on feature branch |
 | Phase 1, M3C | Financial ratios engine (profitability, liquidity, leverage, coverage, efficiency) | Complete, committed locally |
 | Phase 1, M3D | Working capital and cash flow analysis | Complete, committed locally |
-| Phase 1, M3E | Multi-period trends and growth analysis | Implemented, awaiting review |
-| Phase 1, M3F–M3I | Warnings, peer comparisons and reporting | Awaiting approval for M3F |
+| Phase 1, M3E | Multi-period trends and growth analysis | Complete, committed locally |
+| Phase 1, M3F | Financial warnings and risk signals engine | Implemented, awaiting review |
+| Phase 1, M3G–M3I | Peer comparisons and reporting | Awaiting approval for M3G |
 | Phase 1, M4 | PostgreSQL history | Planned |
 | Phase 1, M5–M7 | Peer discovery, API and analyst interface | Planned |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |

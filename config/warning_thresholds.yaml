@@ -1,0 +1,45 @@
+version: "1.0"
+disclaimer: >-
+  Illustrative, analyst-configurable screening thresholds for corporate-banking
+  review triage only. These are NOT JPMorgan credit policies, regulatory limits,
+  default probabilities, credit ratings, or lending decisions.
+thresholds:
+  liquidity:
+    current_ratio_watch: "1.25"
+    current_ratio_low: "1.00"
+    current_ratio_critical: "0.75"
+    current_ratio_drop_ratio: "0.20"
+  leverage:
+    debt_to_equity_watch: "1.50"
+    debt_to_equity_high: "2.00"
+    debt_to_equity_critical: "3.00"
+    equity_ratio_low: "0.25"
+  profitability:
+    margin_compression_bps: "-100"
+    margin_compression_severe_bps: "-250"
+    employee_cost_deterioration_bps: "100"
+    employee_cost_severe_bps: "200"
+    persistent_years: 2
+  cash_conversion:
+    cfo_to_pat_watch: "0.80"
+    cfo_to_pat_low: "0.70"
+    accruals_to_assets_high: "0.05"
+    divergence_gap_ratio: "0.10"
+    persistent_divergence_years: 2
+  working_capital:
+    dso_stretch_watch_days: "10"
+    dso_stretch_high_days: "15"
+    persistent_stretch_years: 2
+  debt_servicing:
+    interest_coverage_watch: "3.00"
+    interest_coverage_low: "2.00"
+    interest_coverage_high: "1.50"
+    interest_coverage_critical: "1.00"
+    debt_to_ebitda_high: "4.00"
+  historical:
+    consecutive_deterioration_moderate_years: 2
+    consecutive_deterioration_high_years: 3
+  data_quality:
+    review_share_moderate: "0.30"
+    review_share_high: "0.50"
+    insufficient_share_low: "0.50"

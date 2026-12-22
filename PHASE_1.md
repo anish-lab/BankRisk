@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3E
+## Current status · Milestone 3, Stage 3F
+
+Stage 3F implemented 12 deterministic, context-aware warning rules separating `financial_risk` from `data_quality`, with illustrative configurable thresholds in `config/warning_thresholds.yaml`, persistence classification and deduplication. Corpus run produced 330 signals (`45 TRIGGERED`: `14 financial_risk`, `31 data_quality`; `158 CLEAR`; `108 INSUFFICIENT_DATA`; `19 REVIEW_REQUIRED`; `0 critical`). All `165` tests and Ruff checks passed. See [warnings report](docs/analysis/WARNINGS.md). Stage 3G awaits separate approval.
+
+## Stage 3E baseline
 
 Stage 3E implemented multi-period trends across 19 series with exact `Decimal` CAGRs, negative/zero/sign-flip growth guards, profit-vs-cash divergence, deterioration flags and consistency checks. Corpus run produced 138 series, 533 YoY changes (`290 COMPUTED`), 49 `COMPUTED` CAGRs and 14 consistency issues (`7 restatement_conflict`, `3 multiple_scopes`, `1 multiple_standards`, `3 missing_intermediate_year`). Independent Infosys FY2024→FY2025 benchmark matched `8/8`. All `159` tests and Ruff checks passed. See [trends report](docs/analysis/TRENDS.md). Stage 3F awaits separate approval.
 

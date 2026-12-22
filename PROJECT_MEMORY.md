@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Milestone 3 · Stage 3F awaiting review
+
+Stage 3E approved and committed locally as `c74ae9b` (`feat: implement multi-period financial trends and growth analysis`; not pushed). Added `config/warning_thresholds.yaml`, `backend/app/schemas/warnings.py`, `backend/app/analysis/warnings.py`, `scripts/detect_warnings.py`, `tests/unit/test_warnings.py` and `docs/analysis/WARNINGS.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A–3E edits.
+
+Implements 12 deterministic, context-aware rules across liquidity, leverage, profitability (including historical/peer-gated `PROF-002` employee cost ratio), cash conversion, profit-vs-CFO divergence, working capital, debt servicing, historical deterioration and separated `data_quality` signals (`DQ-001`–`DQ-003`). Severities: `informational`, `low`, `moderate`, `high`, `critical`. Illustrative thresholds live in `config/warning_thresholds.yaml` (`version: "1.0"`); every signal includes formula, evidence, observation IDs, limitations, persistence and credit disclaimer (no PD/creditworthiness claims or JPMorgan policy inventions). Deduplicates via canonical `dedup_key`; never treats missing data as `CLEAR` or `0`.
+
+Corpus run (20 PDFs): 330 signals (`5` duplicates suppressed), `45 TRIGGERED` (`14 financial_risk`, `31 data_quality`), `158 CLEAR`, `108 INSUFFICIENT_DATA`, `19 REVIEW_REQUIRED`; severities `15 informational`, `14 low`, `9 moderate`, `7 high`, `0 critical`; `inputs_unchanged: true`. Real-data sanity check confirmed Wipro FY2022–2023 margin/employee-cost escalations, Infosys FY2022–2023 margin/divergence and FY2025 DSO stretch, zero false positives on Infosys's structurally high employee cost share, and TCS gaps isolated as `data_quality`. Tests: **`165 passed in 10.83s`** (`159` baseline + `6` new); Ruff passed on all four new Stage 3F Python files. Stage 3G awaits approval. No commits for 3F and no pushes.
+
 ## Milestone 3 · Stage 3E awaiting review
 
 Stage 3D approved and committed locally as `f9e6e8e` (`feat: implement working capital and cash flow analysis`; not pushed). Added `backend/app/schemas/trends.py`, `backend/app/analysis/trends.py`, `scripts/analyze_trends.py`, `scripts/benchmark_trends.py`, `tests/unit/test_trends.py` and `docs/analysis/TRENDS.md`. Updated status in `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md` and `PHASE_1.md`. No runtime dependencies, catalogue changes or Stage 3A–3D edits.
