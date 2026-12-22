@@ -1,0 +1,280 @@
+- code: revenue_operations
+  statement: income_statement
+  measure: money
+  definition: Revenue from operations excluding other income
+- code: other_income
+  statement: income_statement
+  measure: money
+  definition: Income outside operating revenue
+- code: total_income
+  statement: income_statement
+  measure: money
+  definition: Reported total income
+- code: cost_of_sales
+  statement: income_statement
+  measure: money
+  definition: Direct cost of goods or services sold
+- code: employee_expense
+  statement: income_statement
+  measure: money
+  definition: Employee benefit costs
+- code: other_expenses
+  statement: income_statement
+  measure: money
+  definition: Reported other expenses
+- code: depreciation_amortization
+  statement: income_statement
+  measure: money
+  definition: Combined depreciation and amortization
+- code: finance_costs
+  statement: income_statement
+  measure: money
+  definition: Finance costs including any non-interest components
+- code: total_expenses
+  statement: income_statement
+  measure: money
+  definition: Reported expense subtotal
+- code: exceptional_items
+  statement: income_statement
+  measure: money
+  definition: Exceptional gains or losses
+- code: profit_before_tax
+  statement: income_statement
+  measure: money
+  definition: Profit before income tax
+- code: current_tax
+  statement: income_statement
+  measure: money
+  definition: Current period tax charge or benefit
+- code: deferred_tax
+  statement: income_statement
+  measure: money
+  definition: Deferred tax charge or benefit
+- code: tax_expense
+  statement: income_statement
+  measure: money
+  definition: Total income tax expense or benefit
+- code: profit_after_tax
+  statement: income_statement
+  measure: money
+  definition: Profit for the period before allocation to owners
+- code: profit_attributable_owners
+  statement: income_statement
+  measure: money
+  definition: Profit allocated to parent shareholders
+- code: non_controlling_profit
+  statement: income_statement
+  measure: money
+  definition: Profit allocated to non-controlling interests
+- code: basic_eps
+  statement: income_statement
+  measure: per_share
+  definition: Basic earnings per share
+- code: diluted_eps
+  statement: income_statement
+  measure: per_share
+  definition: Diluted earnings per share
+- code: cash_cash_equivalents
+  statement: balance_sheet
+  measure: money
+  definition: Cash and qualifying cash equivalents
+- code: other_bank_balances
+  statement: balance_sheet
+  measure: money
+  definition: Bank balances outside cash equivalents
+- code: current_investments
+  statement: balance_sheet
+  measure: money
+  definition: Investments classified as current
+- code: trade_receivables
+  statement: balance_sheet
+  measure: money
+  definition: Outstanding amounts due from customers
+- code: inventories
+  statement: balance_sheet
+  measure: money
+  definition: Carrying value of inventory
+- code: other_current_assets
+  statement: balance_sheet
+  measure: money
+  definition: Other reported current assets
+- code: total_current_assets
+  statement: balance_sheet
+  measure: money
+  definition: Current asset subtotal
+- code: property_plant_equipment
+  statement: balance_sheet
+  measure: money
+  definition: Carrying amount of tangible fixed assets
+- code: right_of_use_assets
+  statement: balance_sheet
+  measure: money
+  definition: Recognized right-of-use assets
+- code: goodwill
+  statement: balance_sheet
+  measure: money
+  definition: Carrying amount of goodwill
+- code: intangible_assets
+  statement: balance_sheet
+  measure: money
+  definition: Intangibles excluding goodwill
+- code: non_current_investments
+  statement: balance_sheet
+  measure: money
+  definition: Investments classified as non-current
+- code: deferred_tax_assets
+  statement: balance_sheet
+  measure: money
+  definition: Recognized deferred tax assets
+- code: total_non_current_assets
+  statement: balance_sheet
+  measure: money
+  definition: Non-current asset subtotal
+- code: total_assets
+  statement: balance_sheet
+  measure: money
+  definition: Reported assets across all classes
+- code: current_borrowings
+  statement: balance_sheet
+  measure: money
+  definition: Short-term borrowings, possibly including current maturities
+- code: non_current_borrowings
+  statement: balance_sheet
+  measure: money
+  definition: Long-term borrowings classified as non-current
+- code: current_debt_maturities
+  statement: balance_sheet
+  measure: money
+  definition: Current portion of long-term debt, potentially overlapping current borrowings
+- code: current_lease_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Current portion of lease obligations
+- code: non_current_lease_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Non-current portion of lease obligations
+- code: trade_payables
+  statement: balance_sheet
+  measure: money
+  definition: Amounts owed to suppliers
+- code: other_current_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Other reported current liabilities
+- code: total_current_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Current liability subtotal
+- code: provisions_current
+  statement: balance_sheet
+  measure: money
+  definition: Current provisions
+- code: provisions_non_current
+  statement: balance_sheet
+  measure: money
+  definition: Non-current provisions
+- code: deferred_tax_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Recognized deferred tax liabilities
+- code: total_non_current_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Non-current liability subtotal
+- code: total_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Total liabilities excluding equity
+- code: equity_share_capital
+  statement: balance_sheet
+  measure: money
+  definition: Issued equity share capital
+- code: other_equity
+  statement: balance_sheet
+  measure: money
+  definition: Reserves and other equity
+- code: equity_attributable_owners
+  statement: balance_sheet
+  measure: money
+  definition: Equity attributable to parent shareholders
+- code: non_controlling_interests
+  statement: balance_sheet
+  measure: money
+  definition: Equity attributable to non-controlling interests
+- code: total_equity
+  statement: balance_sheet
+  measure: money
+  definition: Total equity including non-controlling interests where applicable
+- code: total_equity_liabilities
+  statement: balance_sheet
+  measure: money
+  definition: Combined equity and liabilities
+- code: cash_flow_operations
+  statement: cash_flow
+  measure: money
+  definition: Net cash from operating activities
+- code: cash_flow_investing
+  statement: cash_flow
+  measure: money
+  definition: Net cash from investing activities
+- code: cash_flow_financing
+  statement: cash_flow
+  measure: money
+  definition: Net cash from financing activities
+- code: capital_expenditure
+  statement: cash_flow
+  measure: money
+  definition: Cash spent on capital assets within the disclosed scope
+- code: interest_paid
+  statement: cash_flow
+  measure: money
+  definition: Cash interest payments
+- code: interest_received
+  statement: cash_flow
+  measure: money
+  definition: Cash interest receipts
+- code: taxes_paid
+  statement: cash_flow
+  measure: money
+  definition: Cash income taxes paid
+- code: dividends_paid
+  statement: cash_flow
+  measure: money
+  definition: Cash dividends paid
+- code: borrowing_proceeds
+  statement: cash_flow
+  measure: money
+  definition: Cash proceeds from borrowings
+- code: borrowing_repayments
+  statement: cash_flow
+  measure: money
+  definition: Cash repayments of borrowing principal
+- code: lease_payments
+  statement: cash_flow
+  measure: money
+  definition: Reported lease payments with scope retained
+- code: share_buybacks
+  statement: cash_flow
+  measure: money
+  definition: Cash spent repurchasing shares
+- code: net_cash_movement
+  statement: cash_flow
+  measure: money
+  definition: Reported net cash change with adjustment scope retained
+- code: exchange_rate_effect
+  statement: cash_flow
+  measure: money
+  definition: Effect of exchange rates on cash
+- code: other_cash_adjustments
+  statement: cash_flow
+  measure: money
+  definition: Other disclosed cash reconciliation adjustments
+- code: opening_cash
+  statement: cash_flow
+  measure: money
+  definition: Opening cash on the cash flow statement basis
+- code: closing_cash
+  statement: cash_flow
+  measure: money
+  definition: Closing cash on the cash flow statement basis
