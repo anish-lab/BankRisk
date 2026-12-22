@@ -16,6 +16,8 @@ Stage 3C computes 24 read-only financial ratios (profitability, liquidity, lever
 
 Stage 3D adds 16 read-only working capital and cash flow metrics (NWC, OWC, DSO/DIO/DPO/CCC, FCF, CFO/PAT, accruals, payout and cash-flow pattern) with exact day counts and sign-convention checks. See [working capital methodology and results](docs/analysis/WORKING_CAPITAL.md).
 
+Stage 3E adds multi-period trends, YoY changes (with negative/zero/sign-flip guards), exact `Decimal` CAGRs, profit-vs-cash divergence, deterioration indicators and basis/period consistency checks. See [trends methodology and results](docs/analysis/TRENDS.md).
+
 ## Local setup
 
 From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.

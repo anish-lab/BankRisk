@@ -1,6 +1,6 @@
 # BankRisk contributor instructions
 
-Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Milestone 3 Stage 3D is the last authorized implementation stage. Await review and explicit approval for Stage 3E and any Git publication.
+Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Milestone 3 Stage 3E is the last authorized implementation stage. Await review and explicit approval for Stage 3F and any Git publication.
 
 Keep reference transcriptions independent of extraction. Report accuracy, coverage, overall correct rate and false acceptance together. Keep previews and flags local. Preserve original PDFs and do not hardcode their labels, numbers or pages into company-specific logic.
 

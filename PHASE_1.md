@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3D
+## Current status · Milestone 3, Stage 3E
+
+Stage 3E implemented multi-period trends across 19 series with exact `Decimal` CAGRs, negative/zero/sign-flip growth guards, profit-vs-cash divergence, deterioration flags and consistency checks. Corpus run produced 138 series, 533 YoY changes (`290 COMPUTED`), 49 `COMPUTED` CAGRs and 14 consistency issues (`7 restatement_conflict`, `3 multiple_scopes`, `1 multiple_standards`, `3 missing_intermediate_year`). Independent Infosys FY2024→FY2025 benchmark matched `8/8`. All `159` tests and Ruff checks passed. See [trends report](docs/analysis/TRENDS.md). Stage 3F awaits separate approval.
+
+## Stage 3D baseline
 
 Stage 3D implemented 16 read-only working capital and cash flow metrics with exact day counts, average balances, sign-convention gating and contract-balance disclosure evaluation. Corpus run produced 548 results (`106 COMPUTED`, `354 INSUFFICIENT_DATA`, `88 REVIEW_REQUIRED`; `6 validated`, `100 provisional`). Independent Infosys FY2025 benchmark matched `14/14` expected outcomes (`10` computed + `4` unavailable). All `151` tests and Ruff checks passed. See [working capital report](docs/analysis/WORKING_CAPITAL.md). Stage 3E awaits separate approval.
 
