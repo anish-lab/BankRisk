@@ -2,7 +2,7 @@
 
 import os
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 
@@ -20,7 +20,14 @@ def make_engine(url: str | None = None) -> Engine:
     kwargs: dict = {"pool_pre_ping": True}
     if resolved.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
-    return create_engine(resolved, **kwargs)
+    engine = create_engine(resolved, **kwargs)
+    if engine.dialect.name == "sqlite":
+
+        @event.listens_for(engine, "connect")
+        def _enable_foreign_keys(connection, record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+    return engine
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

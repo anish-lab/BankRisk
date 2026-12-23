@@ -45,8 +45,10 @@ class ExactDecimal(TypeDecorator[Decimal]):
     def process_bind_param(self, value, dialect):
         if value is None:
             return None
-        if isinstance(value, bool):
-            raise TypeError("Boolean is not a valid financial Decimal")
+        if isinstance(value, bool) or not isinstance(value, (Decimal, str, int)):
+            raise TypeError(
+                "Financial amounts require Decimal, string or integer input"
+            )
         dec = value if isinstance(value, Decimal) else Decimal(str(value))
         if not dec.is_finite():
             raise ValueError(f"Non-finite financial amount rejected: {value!r}")

@@ -17,6 +17,7 @@ from backend.app.db.models import (
     AuditEvent,
     Company,
     Document,
+    ExtractionSnapshot,
     MetricResultRow,
     Observation,
     ProcessingJob,
@@ -29,7 +30,7 @@ from backend.app.db.repository import (
     record_correction,
     register_document,
 )
-from backend.app.db.session import make_session_factory
+from backend.app.db.session import make_engine, make_session_factory
 from scripts.import_local_corpus import import_directory
 
 EXPECTED_TABLES = {
@@ -48,6 +49,7 @@ EXPECTED_TABLES = {
     "warning_signals",
     "peer_comparisons",
     "audit_events",
+    "extraction_snapshots",
 }
 
 
@@ -203,7 +205,9 @@ def test_exact_decimal_roundtrip_and_missing_null_handling(tmp_path: Path):
             assert r1.normalized_value == Decimal(1629900000000)
             assert r2.normalized_value == Decimal(-12720000000)
             assert r3.reported_value == Decimal(0)
-            assert r4.reported_value is None and r4.missing_reason == "unreported_subtotal"
+            assert (
+                r4.reported_value is None and r4.missing_reason == "unreported_subtotal"
+            )
             assert m.value == precise
             assert isinstance(m.value, Decimal)
 
@@ -278,6 +282,35 @@ def test_append_only_observations_audit_and_corrections(tmp_path: Path):
             s.commit()
             assert corrected.supersedes_id == orig.id
             assert corrected.origin == "manually_corrected"
+            assert (
+                record_correction(
+                    s,
+                    original=orig,
+                    reported_value=Decimal(101),
+                    normalized_value=Decimal(1010000000),
+                    correction_reason="Verified against original PDF page 2",
+                    source_row_id="corr_1",
+                ).id
+                == corrected.id
+            )
+            with pytest.raises(ValueError, match="already superseded"):
+                record_correction(
+                    s,
+                    original=orig,
+                    reported_value=Decimal(102),
+                    normalized_value=Decimal(1020000000),
+                    correction_reason="Conflicting correction",
+                    source_row_id="corr_2",
+                )
+            with pytest.raises(ValueError, match="normalization"):
+                record_correction(
+                    s,
+                    original=corrected,
+                    reported_value=Decimal(102),
+                    normalized_value=Decimal(102),
+                    correction_reason="Bad units",
+                    source_row_id="corr_3",
+                )
 
         # Verify original preserved & audit event written
         with SessionLocal() as s:
@@ -400,9 +433,13 @@ def test_idempotent_corpus_importer(tmp_path: Path):
 
     exports_root = tmp_path / "processed" / "Synth" / "FY2025" / "deadbeef"
     exports_root.mkdir(parents=True)
+    from backend.app.analysis.preparation import digest
+
+    source = tmp_path / "FY2025.pdf"
+    source.write_bytes(b"synthetic PDF test bytes")
     payload = {
-        "path": "data/raw/Synth/FY2025.pdf",
-        "sha256": "d" * 64,
+        "path": str(source),
+        "sha256": digest(source),
         "observations": [
             {
                 "id": "obs_1",
@@ -471,8 +508,140 @@ def test_idempotent_corpus_importer(tmp_path: Path):
             assert len(s.scalars(select(Company)).all()) == 1
             assert len(s.scalars(select(Document)).all()) == 1
             assert len(s.scalars(select(Observation)).all()) == 2
+            snapshot = s.scalar(select(ExtractionSnapshot))
+            assert snapshot.document_json == payload
+            assert snapshot.export_sha256 == digest(exports_root / "statements.json")
+            assert len(s.scalars(select(ExtractionSnapshot)).all()) == 1
+            snapshot.export_path = "tampered"
+            with pytest.raises(ValueError, match="append-only"):
+                s.flush()
+            s.rollback()
     finally:
         eng.dispose()
+
+
+def test_reject_float_at_db_bind_and_enforce_sqlite_fk(tmp_path):
+    url = f"sqlite:///{(tmp_path / 'constraints.sqlite').as_posix()}"
+    engine = make_engine(url)
+    try:
+        cfg = _alembic_cfg(url)
+        with engine.begin() as conn:
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "head")
+        from uuid import uuid4
+
+        with make_session_factory(engine)() as session:
+            session.add(
+                Observation(
+                    statement_id=uuid4(),
+                    source_row_id="float",
+                    code="total_assets",
+                    reported_value=0.1,
+                    origin="extracted",
+                    unit="units",
+                )
+            )
+            with pytest.raises(Exception, match="Financial amounts require"):
+                session.flush()
+            session.rollback()
+            session.add(
+                Observation(
+                    statement_id=uuid4(),
+                    source_row_id="fk",
+                    code="total_assets",
+                    reported_value=Decimal("0.1"),
+                    origin="extracted",
+                    unit="units",
+                )
+            )
+            with pytest.raises(IntegrityError, match="FOREIGN KEY"):
+                session.flush()
+            session.rollback()
+    finally:
+        engine.dispose()
+
+
+def test_import_backfills_existing_registered_document_and_rejects_rewrites(tmp_path):
+    from backend.app.analysis.preparation import digest
+
+    engine, url = _migrated_engine(tmp_path)
+    source = tmp_path / "FY2025.pdf"
+    source.write_bytes(b"synthetic source for backfill")
+    root = tmp_path / "processed"
+    root.mkdir()
+    payload = {
+        "path": str(source),
+        "sha256": digest(source),
+        "observations": [
+            {
+                "id": "original",
+                "company": "Backfill Corp",
+                "code": "total_assets",
+                "statement": "balance_sheet",
+                "scope": "consolidated",
+                "currency": "INR",
+                "unit": "crores",
+                "standard": None,
+                "start": None,
+                "end": "2025-03-31",
+                "label": "Total assets",
+                "word_label": "Total as sets",
+                "raw": "25",
+                "value": "25",
+                "normalized": "250000000",
+                "origin": "extracted",
+                "status": "unreviewed",
+                "issues": [],
+                "source": {"format": "pdf", "document_name": source.name, "page": 1},
+            }
+        ],
+    }
+    export = root / "statements.json"
+    export.write_text(json.dumps(payload), encoding="utf8")
+    (root / "flags.txt").write_text("original", encoding="utf8")
+    review_root = tmp_path / "analysis"
+    stage3a = review_root / "stage3a"
+    stage3a.mkdir(parents=True)
+    (stage3a / "primary_periods.json").write_text(
+        json.dumps({digest(source): {"end": "2025-03-31", "page": 1}}), encoding="utf8"
+    )
+
+    try:
+        with make_session_factory(engine)() as session:
+            company, _ = get_or_create_company(session, "Backfill Corp")
+            document, _ = register_document(
+                session,
+                company_id=company.id,
+                sha256=digest(source),
+                filename=source.name,
+                fmt="pdf",
+                storage_path=str(source),
+            )
+            document_id = document.id
+            session.commit()
+        result = import_directory(root, url, analysis_root=review_root)
+        assert (
+            result["counts"]["documents_skipped"]
+            == result["counts"]["snapshots_created"]
+            == 1
+        )
+        assert result["counts"]["observations_created"] == 1
+        with make_session_factory(engine)() as session:
+            snapshot = session.scalar(select(ExtractionSnapshot))
+            assert snapshot.document_id == document_id
+            assert snapshot.primary_period_json == {"end": "2025-03-31", "page": 1}
+            assert snapshot.flag_ids_json == ["original"]
+            assert snapshot.document_json == payload
+        # A different value under the same row ID cannot overwrite history.
+        payload["observations"][0].update(value="26", raw="26", normalized="260000000")
+        export.write_text(json.dumps(payload), encoding="utf8")
+        with pytest.raises(ValueError, match="immutable observation"):
+            import_directory(root, url, analysis_root=review_root)
+        with make_session_factory(engine)() as session:
+            assert len(session.scalars(select(ExtractionSnapshot)).all()) == 1
+            assert session.scalar(select(Observation)).reported_value == Decimal(25)
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.postgres
@@ -569,7 +738,9 @@ def test_live_postgresql_migrations_and_triggers():
             audit = s.scalar(
                 select(AuditEvent).where(AuditEvent.action == "observation_corrected")
             )
-            assert audit is not None and audit.after_json["supersedes_id"] == str(orig_id)
+            assert audit is not None and audit.after_json["supersedes_id"] == str(
+                orig_id
+            )
 
         # 3. Raw SQL UPDATE/DELETE blocked by PostgreSQL triggers (bypasses ORM events!)
         for sql_stmt in (
@@ -605,7 +776,12 @@ def test_live_postgresql_migrations_and_triggers():
             )
             s.rollback()
         with SessionLocal() as s:
-            assert s.scalar(select(Company).where(Company.legal_name == "Rollback Test Corp")) is None
+            assert (
+                s.scalar(
+                    select(Company).where(Company.legal_name == "Rollback Test Corp")
+                )
+                is None
+            )
             assert s.scalar(select(Document).where(Document.sha256 == "2" * 64)) is None
 
         # 5. Clean schema reset after isolated PG test

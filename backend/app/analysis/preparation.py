@@ -170,7 +170,15 @@ def evidence_for(row, document, export_path, export_hash, primary, refs, flags):
 
 def is_usable(evidence):
     return (
-        evidence.extraction_status == "unreviewed"
+        (
+            evidence.origin == "extracted"
+            and evidence.extraction_status == "unreviewed"
+            or evidence.origin == "manually_corrected"
+            and evidence.extraction_status == "verified"
+            and evidence.correction is not None
+            and evidence.correction.verification_status == "verified"
+            and bool(evidence.correction.reason.strip())
+        )
         and not evidence.issues
         and evidence.normalized_value is not None
         and evidence.reported_value is not None
@@ -198,7 +206,7 @@ def resolve(key, candidates):
     hard = [
         e
         for e in unresolved
-        if e.raw_text.strip().lower() not in NULL_TEXT
+        if e.correction is not None or e.raw_text.strip().lower() not in NULL_TEXT
         or any(
             i in e.issues
             for i in (

@@ -32,6 +32,8 @@ Phase 3H-1 adds the SQLAlchemy 2 + Alembic database foundation under `backend/ap
 
 Phase 3H-2 adds the FastAPI `/api/v1` foundation under `backend/app/core/`, `backend/app/api/`, `backend/app/schemas/api.py`, and `backend/app/main.py` with Argon2id + HTTP-only JWT cookie auth, RBAC (`admin`/`analyst`/`viewer`), validated PDF/XLSX uploads, persistent job APIs, centralized error envelopes, and redacted JSON logging. See [API reference](docs/dashboard/API.md).
 
+Phase 3H-3 adds `backend/app/services/analysis_inputs.py` and `analysis.py`. Immutable extraction snapshots retain complete source and presentation context. The adapter resolves correction chains and manual flags, then invokes all seven existing engines. An analysis run captures its prepared inputs, observation revisions, presentation definitions, thresholds, and artifact hashes. Result rows persist the original typed engine outputs in one transaction. Authenticated read endpoints provide paginated results and source lineage. Analysis initiation executes synchronously; job registration remains separate.
+
 Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic stores metadata, observations, versions and review history. The versioned FastAPI foundation supports authenticated workspace operations. Gemini and the React and TypeScript frontend remain future integration work.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

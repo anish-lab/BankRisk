@@ -46,13 +46,12 @@ def selected_evidence(field):
     if (
         any(e != evidence for e in selected)
         or not is_usable(evidence)
-        or evidence.origin != "extracted"
         or evidence.source_check == "mismatch"
         or evidence.normalized_value != field.value
         or evidence.unit not in SCALE
     ):
         return None
-    raw = number(evidence.raw_text)
+    raw = evidence.reported_value if evidence.correction else number(evidence.raw_text)
     if raw is None or raw != evidence.reported_value:
         return None
     with localcontext() as ctx:
@@ -64,7 +63,7 @@ def selected_evidence(field):
 
 def precision_bound(evidence):
     """Half the last displayed digit converted to normalized currency units."""
-    raw = number(evidence.raw_text)
+    raw = evidence.reported_value if evidence.correction else number(evidence.raw_text)
     with localcontext() as ctx:
         ctx.prec = max(32, len(raw.as_tuple().digits) + 12)
         return Decimal(5).scaleb(raw.as_tuple().exponent - 1) * SCALE[evidence.unit]
@@ -254,6 +253,9 @@ def evaluate(fields, rule, presentations=()):
         reasons=tuple(reasons),
         presentation=presentation,
         source_data_status=source_status,
+        actual_origin="manually_corrected"
+        if selected[0] and selected[0].correction
+        else "extracted",
     )
 
 

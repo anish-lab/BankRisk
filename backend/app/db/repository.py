@@ -1,10 +1,12 @@
 """Reusable DB repository helpers preserving deduplication and append-only lineage."""
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from backend.app.extraction import SCALE
 
 from .models import AuditEvent, Company, Document, Observation, Statement
 
@@ -31,7 +33,9 @@ def statement_context_key(
     )
 
 
-def get_or_create_company(session: Session, legal_name: str, **attrs) -> tuple[Company, bool]:
+def get_or_create_company(
+    session: Session, legal_name: str, **attrs
+) -> tuple[Company, bool]:
     existing = session.scalar(select(Company).where(Company.legal_name == legal_name))
     if existing is not None:
         return existing, False
@@ -101,7 +105,13 @@ def get_or_create_statement(
     is_restated: bool = False,
 ) -> tuple[Statement, bool]:
     ckey = statement_context_key(
-        statement_type, scope, period_start, period_end, currency, accounting_standard, version
+        statement_type,
+        scope,
+        period_start,
+        period_end,
+        currency,
+        accounting_standard,
+        version,
     )
     existing = session.scalar(
         select(Statement).where(
@@ -123,7 +133,9 @@ def get_or_create_statement(
         fiscal_year=fiscal_year,
         currency=currency.upper(),
         reporting_unit=reporting_unit,
-        accounting_standard=accounting_standard.upper() if accounting_standard else None,
+        accounting_standard=accounting_standard.upper()
+        if accounting_standard
+        else None,
         version=version,
         is_restated=is_restated,
     )
@@ -146,6 +158,43 @@ def record_correction(
     """Append a manually_corrected observation superseding original + audit event."""
     if not correction_reason or not correction_reason.strip():
         raise ValueError("Correction requires a non-empty reason")
+    if verification_status not in (
+        "verified",
+        "review_required",
+        "unreviewed",
+        "rejected",
+    ):
+        raise ValueError("Invalid correction verification status")
+    if not isinstance(reported_value, Decimal) or not isinstance(
+        normalized_value, Decimal
+    ):
+        raise TypeError("Corrections require exact Decimal values")
+    if not reported_value.is_finite() or not normalized_value.is_finite():
+        raise ValueError("Correction values must be finite")
+    with localcontext() as ctx:
+        ctx.prec = max(32, len(reported_value.as_tuple().digits) + 12)
+        if reported_value * SCALE[original.unit] != normalized_value:
+            raise ValueError("Correction normalization differs from reporting unit")
+    # Lock the predecessor so concurrent writers cannot branch its history.
+    session.scalar(
+        select(Observation).where(Observation.id == original.id).with_for_update()
+    )
+    successor = session.scalar(
+        select(Observation).where(Observation.supersedes_id == original.id)
+    )
+    if successor is not None:
+        if (
+            successor.source_row_id == source_row_id
+            and successor.reported_value == reported_value
+            and successor.normalized_value == normalized_value
+            and successor.correction_reason == correction_reason.strip()
+            and successor.verification_status == verification_status
+            and successor.created_by == actor_id
+        ):
+            return successor
+        raise ValueError(
+            "Observation already superseded; correct its current successor"
+        )
     corrected = Observation(
         statement_id=original.statement_id,
         source_row_id=source_row_id,
@@ -173,8 +222,12 @@ def record_correction(
             entity_id=str(corrected.id),
             before_json={
                 "observation_id": str(original.id),
-                "reported_value": str(original.reported_value) if original.reported_value is not None else None,
-                "normalized_value": str(original.normalized_value) if original.normalized_value is not None else None,
+                "reported_value": str(original.reported_value)
+                if original.reported_value is not None
+                else None,
+                "normalized_value": str(original.normalized_value)
+                if original.normalized_value is not None
+                else None,
             },
             after_json={
                 "observation_id": str(corrected.id),

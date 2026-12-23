@@ -89,4 +89,4 @@ class ValidationResult(Contract):
     presentation: Presentation | None = None
     source_data_status: Literal["reference_matched", "provisional", "unavailable"]
     expected_origin: Literal["calculated"] = "calculated"
-    actual_origin: Literal["extracted"] = "extracted"
+    actual_origin: Literal["extracted", "manually_corrected"] = "extracted"

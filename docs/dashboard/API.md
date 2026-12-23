@@ -83,6 +83,33 @@ Login limiting uses separate bounded IP and account buckets. An ASGI body limit 
 - **Lockfile check:** `uv lock --check` passed (`Resolved 65 packages in 8ms`).
 - **No Alembic migration required** — reuses `0001_initial_schema.py` completely.
 
-## Next Phase (Handoff to Phase 3H-3)
+## Phase 3H-3 · Analysis API
 
-Phase 3H-3 will integrate the existing Stage `3A–3G` engines into thin FastAPI service wrappers and Phase 3H-4 will expose review, correction, statement, ratio, working capital, trend, warning, peer, and source-evidence APIs. React frontend remains owned by Codex.
+Authenticated routes below are under `/api/v1/analysis-runs`. Initiation requires analyst/admin and session-bound CSRF. All workspace roles can read completed runs.
+
+| Method and relative path | Purpose |
+|---|---|
+| POST / | Synchronously execute or retrieve an idempotent analysis run |
+| GET / | Paginated run history with status filter |
+| GET /{run_id} | Run status, input fingerprint, methodology hashes, stage counts |
+| GET /{run_id}/statements | Prepared statement snapshots and evidence |
+| GET /{run_id}/validations | Accounting validation results |
+| GET /{run_id}/ratios | Financial ratios |
+| GET /{run_id}/working-capital | Working capital |
+| GET /{run_id}/cash-flow | Cash flow |
+| GET /{run_id}/trends | Historical results, optional kind filter |
+| GET /{run_id}/financial-risk-warnings | Financial condition warnings |
+| GET /{run_id}/data-quality-warnings | Data-quality warnings |
+| GET /{run_id}/peer-comparisons | Peer comparisons with explicit basis |
+| GET /{run_id}/source-evidence | Source and revision history by observation_id |
+| GET /{run_id}/calculations/{result_id} | Typed calculation breakdown |
+
+POST accepts company_ids (optional), scope, balance_mode, peer_period_end, peer_currency, peer_standard, peer_target_id, allow_unconfirmed_standard (default false), and an optional idempotency_key. A key is bound to the requesting actor and request parameters. A successful replay returns the existing snapshot; parameter conflicts return 409. Without a key, matching input fingerprints and parameters reuse a completed run. The service executes all seven stages and stores results atomically; a failed calculation records failed status without partial result rows.
+
+Result lists support limit (1–100), offset, company_id, period_end, scope, standard (UNCONFIRMED selects null), currency, status and metric_code (rule ID for validations and warnings; peer quality for status). Peer company_id filters the target. Financial fields remain exact Decimal strings or null. Source responses retain original page/cell and hash; absolute host paths are removed. Run metadata excludes bulk source snapshots. Calculation response payloads conform to existing engine models.
+
+Historical results remain linked to the exact captured inputs and correction chain. Formula/configuration hashes identify the version used. Original source reports and generated snapshots remain local. The synchronous request may take several seconds on the current corpus. Persistent background execution remains Phase 3H-4.
+
+## Verification
+
+Reviewed foundation committed locally as 7d471ce after 184 tests passed on its staged snapshot against isolated PostgreSQL 16.16. Phase 3H-3 real-corpus checks matched all 2,612 prepared fields and all 3,218 analytical rows against direct engines through authenticated paginated API results. See PROJECT_MEMORY.md for remaining limitations. Phase 3H-3 remains uncommitted.

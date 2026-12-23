@@ -22,7 +22,9 @@ CREDIT_DISCLAIMER = (
 def _dq_from_evidence(evidence: list[WarningEvidence], default="unavailable") -> str:
     if not evidence:
         return default
-    quals = {e.data_quality for e in evidence if e.status in ("COMPUTED", "PASS", "FAIL")}
+    quals = {
+        e.data_quality for e in evidence if e.status in ("COMPUTED", "PASS", "FAIL")
+    }
     if not quals:
         return default
     return "validated" if quals == {"validated"} else "provisional"
@@ -50,9 +52,7 @@ def _make_signal(
     data_quality_override: str | None = None,
 ) -> WarningSignal:
     ev_tuple = tuple(evidence or ())
-    obs_ids = tuple(
-        dict.fromkeys(oid for e in ev_tuple for oid in e.observation_ids)
-    )
+    obs_ids = tuple(dict.fromkeys(oid for e in ev_tuple for oid in e.observation_ids))
     dedup_key = f"{basis.company}|{basis.scope}|{basis.standard}|{basis.currency}|{rule_id}|{period_end}|{root_metric}"
     identity = f"{dedup_key}|{status}|{severity}|{observed_value}|{','.join(obs_ids)}"
     dq = data_quality_override or (
@@ -198,9 +198,7 @@ def detect_warnings(
     candidates: list[WarningSignal] = []
 
     # ---- Per-(basis, period_end) financial risk rules ----
-    for basis, end in sorted(
-        bases_ends, key=lambda x: (x[0].model_dump_json(), x[1])
-    ):
+    for basis, end in sorted(bases_ends, key=lambda x: (x[0].model_dump_json(), x[1])):
         # 1. LIQ-001: Liquidity deterioration (combines current_ratio + NWC + YoY trend)
         cr = ratio_idx.get((basis, "current_ratio", end))
         nwc = wc_idx.get((basis, "net_working_capital", end))
@@ -253,7 +251,11 @@ def detect_warnings(
             if val < t["liquidity"]["current_ratio_critical"] and declining_yrs >= 2:
                 sev, pers = "critical", "multi_period"
                 msg = f"Current ratio {val:.2f}x below {t['liquidity']['current_ratio_critical']}x with {declining_yrs} consecutive declining years."
-            elif val < t["liquidity"]["current_ratio_low"] and neg_nwc and declining_yrs >= 2:
+            elif (
+                val < t["liquidity"]["current_ratio_low"]
+                and neg_nwc
+                and declining_yrs >= 2
+            ):
                 sev, pers = "high", "multi_period"
                 msg = f"Current ratio {val:.2f}x below 1.00x with negative NWC and {declining_yrs} declining years."
             elif val < t["liquidity"]["current_ratio_low"] or (
@@ -267,7 +269,9 @@ def detect_warnings(
                 msg = f"Temporary single-period liquidity softening: current ratio {val:.2f}x."
             else:
                 sev, pers = None, "not_applicable"
-                msg = f"Current ratio {val:.2f}x shows no liquidity deterioration signal."
+                msg = (
+                    f"Current ratio {val:.2f}x shows no liquidity deterioration signal."
+                )
             candidates.append(
                 _make_signal(
                     rule_id="LIQ-001",
@@ -320,11 +324,19 @@ def detect_warnings(
             if val >= t["leverage"]["debt_to_equity_critical"] and debt_faster_yrs >= 2:
                 sev, pers = "critical", "multi_period"
                 msg = f"High leverage ({val:.2f}x) with debt growing faster than assets for {debt_faster_yrs} consecutive years."
-            elif val >= t["leverage"]["debt_to_equity_high"] and (debt_faster_yrs >= 1 or low_eq):
-                sev, pers = "high", "multi_period" if debt_faster_yrs >= 2 else "single_period"
+            elif val >= t["leverage"]["debt_to_equity_high"] and (
+                debt_faster_yrs >= 1 or low_eq
+            ):
+                sev, pers = (
+                    "high",
+                    "multi_period" if debt_faster_yrs >= 2 else "single_period",
+                )
                 msg = f"Leverage {val:.2f}x elevated alongside debt concentration/thin equity buffer."
             elif val >= t["leverage"]["debt_to_equity_watch"] and debt_faster_yrs >= 1:
-                sev, pers = "moderate", "multi_period" if debt_faster_yrs >= 2 else "single_period"
+                sev, pers = (
+                    "moderate",
+                    "multi_period" if debt_faster_yrs >= 2 else "single_period",
+                )
                 msg = f"Leverage {val:.2f}x rising faster than asset growth."
             elif val >= t["leverage"]["debt_to_equity_watch"]:
                 sev, pers = "informational", "single_period"
@@ -357,7 +369,11 @@ def detect_warnings(
                     evidence=ev,
                 )
             )
-        elif de is not None and de.status == "NOT_APPLICABLE" and "negative_denominator" in de.reasons:
+        elif (
+            de is not None
+            and de.status == "NOT_APPLICABLE"
+            and "negative_denominator" in de.reasons
+        ):
             candidates.append(
                 _make_signal(
                     rule_id="LEV-001",
@@ -386,7 +402,9 @@ def detect_warnings(
                     basis=basis,
                     period_end=end,
                     root_metric="debt_to_equity",
-                    status="REVIEW_REQUIRED" if de and de.status == "REVIEW_REQUIRED" else "INSUFFICIENT_DATA",
+                    status="REVIEW_REQUIRED"
+                    if de and de.status == "REVIEW_REQUIRED"
+                    else "INSUFFICIENT_DATA",
                     trigger_formula="debt_to_equity + debt_growth_vs_assets + equity_ratio",
                     explanation="Debt-to-equity unavailable; missing borrowings are not assumed to be zero.",
                     evidence=[_ev_ratio(de)] if de else [],
@@ -408,23 +426,45 @@ def detect_warnings(
                 basis,
                 "net_profit_margin",
                 end,
-                lambda y: y.bps_change is not None and y.bps_change < t["profitability"]["margin_compression_bps"],
+                lambda y: (
+                    y.bps_change is not None
+                    and y.bps_change < t["profitability"]["margin_compression_bps"]
+                ),
             )
             loss_exp_yrs = trailing_yoy_count(
-                basis, "profit_after_tax", end, lambda y: y.loss_outcome == "loss_expanded"
+                basis,
+                "profit_after_tax",
+                end,
+                lambda y: y.loss_outcome == "loss_expanded",
             )
             is_loss = npm.value < 0
-            bps = npm_yoy.bps_change if npm_yoy and npm_yoy.status == "COMPUTED" else None
+            bps = (
+                npm_yoy.bps_change if npm_yoy and npm_yoy.status == "COMPUTED" else None
+            )
             if is_loss and loss_exp_yrs >= 2:
                 sev, pers = "critical", "multi_period"
-                msg = f"Persistent expanding net losses across {loss_exp_yrs} consecutive years (net margin {npm.value*100:.2f}%)."
+                msg = f"Persistent expanding net losses across {loss_exp_yrs} consecutive years (net margin {npm.value * 100:.2f}%)."
             elif is_loss and comp_yrs >= 1:
-                sev, pers = "high", "multi_period" if loss_exp_yrs >= 1 else "single_period"
-                msg = f"Net loss (margin {npm.value*100:.2f}%) with margin deterioration."
+                sev, pers = (
+                    "high",
+                    "multi_period" if loss_exp_yrs >= 1 else "single_period",
+                )
+                msg = f"Net loss (margin {npm.value * 100:.2f}%) with margin deterioration."
             elif comp_yrs >= t["profitability"]["persistent_years"]:
-                sev, pers = "high" if (bps and bps <= t["profitability"]["margin_compression_severe_bps"]) else "moderate", "multi_period"
+                sev, pers = (
+                    "high"
+                    if (
+                        bps
+                        and bps <= t["profitability"]["margin_compression_severe_bps"]
+                    )
+                    else "moderate",
+                    "multi_period",
+                )
                 msg = f"Net profit margin compressed for {comp_yrs} consecutive years (latest {bps:.0f} bps)."
-            elif bps is not None and bps <= t["profitability"]["margin_compression_severe_bps"]:
+            elif (
+                bps is not None
+                and bps <= t["profitability"]["margin_compression_severe_bps"]
+            ):
                 sev, pers = "moderate", "single_period"
                 msg = f"Sharp single-year net margin compression ({bps:.0f} bps)."
             elif bps is not None and bps < t["profitability"]["margin_compression_bps"]:
@@ -432,7 +472,7 @@ def detect_warnings(
                 msg = f"Single-period net margin dip ({bps:.0f} bps); monitor persistence."
             else:
                 sev, pers = None, "not_applicable"
-                msg = f"No profitability deterioration signal (net margin {npm.value*100:.2f}%)."
+                msg = f"No profitability deterioration signal (net margin {npm.value * 100:.2f}%)."
             candidates.append(
                 _make_signal(
                     rule_id="PROF-001",
@@ -465,7 +505,9 @@ def detect_warnings(
                     basis=basis,
                     period_end=end,
                     root_metric="net_profit_margin",
-                    status="REVIEW_REQUIRED" if npm and npm.status == "REVIEW_REQUIRED" else "INSUFFICIENT_DATA",
+                    status="REVIEW_REQUIRED"
+                    if npm and npm.status == "REVIEW_REQUIRED"
+                    else "INSUFFICIENT_DATA",
                     trigger_formula="net_profit_margin level + bps compression persistence + loss_outcome",
                     explanation="Net profit margin unavailable for profitability screening.",
                     evidence=[_ev_ratio(npm)] if npm else [],
@@ -483,9 +525,15 @@ def detect_warnings(
                 basis,
                 "employee_cost_ratio",
                 end,
-                lambda y: y.bps_change is not None and y.bps_change > t["profitability"]["employee_cost_deterioration_bps"],
+                lambda y: (
+                    y.bps_change is not None
+                    and y.bps_change
+                    > t["profitability"]["employee_cost_deterioration_bps"]
+                ),
             )
-            bps = emp_yoy.bps_change if emp_yoy and emp_yoy.status == "COMPUTED" else None
+            bps = (
+                emp_yoy.bps_change if emp_yoy and emp_yoy.status == "COMPUTED" else None
+            )
             margin_fell = (
                 npm_yoy is not None
                 and npm_yoy.status == "COMPUTED"
@@ -507,24 +555,32 @@ def detect_warnings(
                         status="INSUFFICIENT_DATA",
                         trigger_formula="employee_cost_ratio YoY deterioration + margin/peer context",
                         explanation="Historical employee cost trend unavailable; standalone ratio level is never flagged as risk.",
-                        limitations=["Requires multi-period trend or peer median context."],
+                        limitations=[
+                            "Requires multi-period trend or peer median context."
+                        ],
                         evidence=ev,
                         reasons=["employee_cost_history_unavailable"],
                     )
                 )
             else:
-                if rise_yrs >= t["profitability"]["persistent_years"] and (margin_fell or above_peer):
+                if rise_yrs >= t["profitability"]["persistent_years"] and (
+                    margin_fell or above_peer
+                ):
                     sev, pers = "moderate", "multi_period"
                     msg = f"Employee cost ratio deteriorated for {rise_yrs} consecutive years (latest +{bps:.0f} bps) alongside margin/peer pressure."
-                elif bps is not None and bps >= t["profitability"]["employee_cost_severe_bps"] and (margin_fell or above_peer):
+                elif (
+                    bps is not None
+                    and bps >= t["profitability"]["employee_cost_severe_bps"]
+                    and (margin_fell or above_peer)
+                ):
                     sev, pers = "low", "single_period"
                     msg = f"Employee cost ratio rose +{bps:.0f} bps YoY with accompanying margin compression or above-peer level."
                 elif rise_yrs >= 1 and above_peer:
                     sev, pers = "informational", "single_period"
-                    msg = f"Employee cost ratio ({emp.value*100:.2f}%) rose +{bps:.0f} bps YoY and exceeds supplied peer median ({peer_med*100:.2f}%)."
+                    msg = f"Employee cost ratio ({emp.value * 100:.2f}%) rose +{bps:.0f} bps YoY and exceeds supplied peer median ({peer_med * 100:.2f}%)."
                 else:
                     sev, pers = None, "not_applicable"
-                    msg = f"No employee cost deterioration risk flagged (ratio {emp.value*100:.2f}% evaluated with historical/peer context)."
+                    msg = f"No employee cost deterioration risk flagged (ratio {emp.value * 100:.2f}% evaluated with historical/peer context)."
                 candidates.append(
                     _make_signal(
                         rule_id="PROF-002",
@@ -538,7 +594,9 @@ def detect_warnings(
                         severity=sev,
                         persistence=pers,
                         observed_value=bps,
-                        threshold_value=t["profitability"]["employee_cost_deterioration_bps"],
+                        threshold_value=t["profitability"][
+                            "employee_cost_deterioration_bps"
+                        ],
                         trigger_formula="employee_cost_ratio YoY bps rise + margin compression / peer context",
                         explanation=msg,
                         limitations=[
@@ -569,14 +627,20 @@ def detect_warnings(
                 and acc.value > t["cash_conversion"]["accruals_to_assets_high"]
             )
             neg_fcf = fcf is not None and fcf.status == "COMPUTED" and fcf.value < 0
-            cfo_fell = cfo_yoy is not None and cfo_yoy.status == "COMPUTED" and cfo_yoy.absolute_change < 0
+            cfo_fell = (
+                cfo_yoy is not None
+                and cfo_yoy.status == "COMPUTED"
+                and cfo_yoy.absolute_change < 0
+            )
             if neg_cfo and neg_cfo_yrs >= 2:
                 sev, pers = "critical", "multi_period"
                 msg = f"Negative operating cash flow while profitable across {neg_cfo_yrs} periods (CFO/PAT {c2p.value:.2f}x)."
             elif neg_cfo:
                 sev, pers = "high", "single_period"
                 msg = f"Negative operating cash flow despite positive PAT (CFO/PAT {c2p.value:.2f}x)."
-            elif c2p.value < t["cash_conversion"]["cfo_to_pat_low"] and (high_acc or neg_fcf or cfo_fell):
+            elif c2p.value < t["cash_conversion"]["cfo_to_pat_low"] and (
+                high_acc or neg_fcf or cfo_fell
+            ):
                 sev, pers = "moderate", "single_period"
                 msg = f"Weak cash conversion (CFO/PAT {c2p.value:.2f}x) reinforced by high accruals/negative FCF/CFO decline."
             elif c2p.value < t["cash_conversion"]["cfo_to_pat_watch"]:
@@ -630,7 +694,11 @@ def detect_warnings(
         )
         if pvc_item is not None and pvc_item.status == "COMPUTED":
             pers_div = trailing_pvc_count(
-                basis, end, lambda p: p.divergence_flag in ("profit_outpaced_cfo", "sign_divergence")
+                basis,
+                end,
+                lambda p: (
+                    p.divergence_flag in ("profit_outpaced_cfo", "sign_divergence")
+                ),
             )
             if pers_div >= 3:
                 sev, pers = "high", "multi_period"
@@ -683,19 +751,34 @@ def detect_warnings(
         # 7. WC-001: Working capital deterioration (DSO stretch + cash conversion context)
         dso = wc_idx.get((basis, "dso", end))
         dso_yoy = yoy_idx.get((basis, "dso", end))
-        if dso is not None and dso.status == "COMPUTED" and dso_yoy is not None and dso_yoy.status == "COMPUTED":
+        if (
+            dso is not None
+            and dso.status == "COMPUTED"
+            and dso_yoy is not None
+            and dso_yoy.status == "COMPUTED"
+        ):
             stretch_yrs = trailing_yoy_count(
                 basis, "dso", end, lambda y: y.absolute_change > 0
             )
             chg = dso_yoy.absolute_change
-            weak_cfo = c2p is not None and c2p.status == "COMPUTED" and c2p.value < t["cash_conversion"]["cfo_to_pat_low"]
-            if stretch_yrs >= t["working_capital"]["persistent_stretch_years"] and weak_cfo:
+            weak_cfo = (
+                c2p is not None
+                and c2p.status == "COMPUTED"
+                and c2p.value < t["cash_conversion"]["cfo_to_pat_low"]
+            )
+            if (
+                stretch_yrs >= t["working_capital"]["persistent_stretch_years"]
+                and weak_cfo
+            ):
                 sev, pers = "high", "multi_period"
                 msg = f"DSO stretched for {stretch_yrs} consecutive years (latest +{chg:.1f} days) alongside weak CFO/PAT."
             elif stretch_yrs >= t["working_capital"]["persistent_stretch_years"] or (
                 chg >= t["working_capital"]["dso_stretch_high_days"] and weak_cfo
             ):
-                sev, pers = "moderate", "multi_period" if stretch_yrs >= 2 else "single_period"
+                sev, pers = (
+                    "moderate",
+                    "multi_period" if stretch_yrs >= 2 else "single_period",
+                )
                 msg = f"Receivables collection slowed ({chg:+.1f} days YoY, {stretch_yrs} rising year(s))."
             elif chg >= t["working_capital"]["dso_stretch_watch_days"]:
                 sev, pers = "low", "single_period"
@@ -735,7 +818,9 @@ def detect_warnings(
                     basis=basis,
                     period_end=end,
                     root_metric="dso",
-                    status="REVIEW_REQUIRED" if dso.status == "REVIEW_REQUIRED" else "INSUFFICIENT_DATA",
+                    status="REVIEW_REQUIRED"
+                    if dso.status == "REVIEW_REQUIRED"
+                    else "INSUFFICIENT_DATA",
                     trigger_formula="dso YoY change + consecutive stretch years",
                     explanation="Insufficient historical DSO data for working capital deterioration screening.",
                     evidence=[_ev_wc(dso)],
@@ -763,7 +848,9 @@ def detect_warnings(
                 and cfo_int.value < t["debt_servicing"]["interest_coverage_low"]
             )
             val = ic.value
-            if val < t["debt_servicing"]["interest_coverage_critical"] and (weak_cash_int or high_d_ebitda):
+            if val < t["debt_servicing"]["interest_coverage_critical"] and (
+                weak_cash_int or high_d_ebitda
+            ):
                 sev, pers = "critical", "structural"
                 msg = f"Interest coverage proxy {val:.2f}x below 1.00x with weak cash interest/high debt-to-EBITDA proxy."
             elif val < t["debt_servicing"]["interest_coverage_high"]:
@@ -821,25 +908,29 @@ def detect_warnings(
         period_ratios = [r for r in ratios if r.basis == basis and r.end == end]
         if period_ratios:
             n_tot = Decimal(len(period_ratios))
-            n_rev = Decimal(sum(1 for r in period_ratios if r.status == "REVIEW_REQUIRED"))
-            n_ins = Decimal(sum(1 for r in period_ratios if r.status == "INSUFFICIENT_DATA"))
+            n_rev = Decimal(
+                sum(1 for r in period_ratios if r.status == "REVIEW_REQUIRED")
+            )
+            n_ins = Decimal(
+                sum(1 for r in period_ratios if r.status == "INSUFFICIENT_DATA")
+            )
             rev_share = n_rev / n_tot
             ins_share = n_ins / n_tot
             if rev_share >= t["data_quality"]["review_share_high"]:
                 sev = "high"
-                msg = f"{rev_share*100:.0f}% of Stage 3C ratios require review (data/presentation gap, not credit risk)."
+                msg = f"{rev_share * 100:.0f}% of Stage 3C ratios require review (data/presentation gap, not credit risk)."
                 obs_s, thr_s = rev_share, t["data_quality"]["review_share_high"]
             elif rev_share >= t["data_quality"]["review_share_moderate"]:
                 sev = "moderate"
-                msg = f"{rev_share*100:.0f}% of Stage 3C ratios require review (data/presentation gap, not credit risk)."
+                msg = f"{rev_share * 100:.0f}% of Stage 3C ratios require review (data/presentation gap, not credit risk)."
                 obs_s, thr_s = rev_share, t["data_quality"]["review_share_moderate"]
             elif ins_share >= t["data_quality"]["insufficient_share_low"]:
                 sev = "low"
-                msg = f"{ins_share*100:.0f}% of Stage 3C ratios lack sufficient input data."
+                msg = f"{ins_share * 100:.0f}% of Stage 3C ratios lack sufficient input data."
                 obs_s, thr_s = ins_share, t["data_quality"]["insufficient_share_low"]
             else:
                 sev = None
-                msg = f"Ratio completeness acceptable (review {rev_share*100:.0f}%, insufficient {ins_share*100:.0f}%)."
+                msg = f"Ratio completeness acceptable (review {rev_share * 100:.0f}%, insufficient {ins_share * 100:.0f}%)."
                 obs_s, thr_s = rev_share, t["data_quality"]["review_share_moderate"]
             candidates.append(
                 _make_signal(
@@ -857,8 +948,16 @@ def detect_warnings(
                     threshold_value=thr_s,
                     trigger_formula="review_required / insufficient_data ratio share",
                     explanation=msg,
-                    limitations=["Reflects extraction/presentation coverage, not borrower credit risk."],
-                    data_quality_override="validated" if all(r.data_quality == "validated" for r in period_ratios if r.status == "COMPUTED") else "provisional",
+                    limitations=[
+                        "Reflects extraction/presentation coverage, not borrower credit risk."
+                    ],
+                    data_quality_override="validated"
+                    if all(
+                        r.data_quality == "validated"
+                        for r in period_ratios
+                        if r.status == "COMPUTED"
+                    )
+                    else "provisional",
                 )
             )
 
@@ -888,10 +987,14 @@ def detect_warnings(
                 severity=sev,
                 persistence="multi_period",
                 observed_value=Decimal(yrs),
-                threshold_value=Decimal(t["historical"]["consecutive_deterioration_moderate_years"]),
+                threshold_value=Decimal(
+                    t["historical"]["consecutive_deterioration_moderate_years"]
+                ),
                 trigger_formula="consecutive_deterioration_years >= threshold",
                 explanation=f"{code} deteriorated for {yrs} consecutive years (flags: {', '.join(s.deterioration_flags)}).",
-                limitations=["Purely historical pattern; does not forecast future performance."],
+                limitations=[
+                    "Purely historical pattern; does not forecast future performance."
+                ],
                 data_quality_override="provisional",
             )
         )
@@ -921,7 +1024,9 @@ def detect_warnings(
                 threshold_value=Decimal(1),
                 trigger_formula="count(Stage 3B ValidationResult.status == 'FAIL')",
                 explanation=f"{len(vlist)} accounting validation check(s) failed: {', '.join(sorted(v.rule_id for v in vlist))}.",
-                limitations=["Indicates extraction/source discrepancy rather than proven financial misstatement."],
+                limitations=[
+                    "Indicates extraction/source discrepancy rather than proven financial misstatement."
+                ],
                 evidence=[
                     WarningEvidence(
                         metric_code=v.rule_id,
@@ -958,7 +1063,9 @@ def detect_warnings(
                     persistence="structural",
                     trigger_formula="basis.standard is None",
                     explanation=f"Accounting standard is unconfirmed (None) for {b.company} ({b.scope}); verify before cross-company peer comparison.",
-                    limitations=["Extraction did not capture an explicit standard header token."],
+                    limitations=[
+                        "Extraction did not capture an explicit standard header token."
+                    ],
                     data_quality_override="provisional",
                 )
             )
@@ -970,7 +1077,12 @@ def detect_warnings(
             "moderate"
             if iss.issue_type == "restatement_conflict"
             else "low"
-            if iss.issue_type in ("period_length_mismatch", "missing_intermediate_year", "non_consecutive_period")
+            if iss.issue_type
+            in (
+                "period_length_mismatch",
+                "missing_intermediate_year",
+                "non_consecutive_period",
+            )
             else "informational"
         )
         candidates.append(
@@ -987,7 +1099,9 @@ def detect_warnings(
                 persistence="structural",
                 trigger_formula=f"Stage 3E ConsistencyIssue.{iss.issue_type}",
                 explanation=iss.detail,
-                limitations=["Data/reporting consistency flag; not a financial-distress indicator."],
+                limitations=[
+                    "Data/reporting consistency flag; not a financial-distress indicator."
+                ],
                 data_quality_override="provisional",
             )
         )
@@ -996,14 +1110,30 @@ def detect_warnings(
     sev_rank = {"informational": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
     deduped: dict[str, WarningSignal] = {}
     suppressed = 0
-    for sig in candidates:
+    for sig in sorted(candidates, key=lambda signal: signal.model_dump_json()):
         prev = deduped.get(sig.dedup_key)
         if prev is None:
             deduped[sig.dedup_key] = sig
         else:
             suppressed += 1
-            if (sev_rank.get(sig.severity or "", -1)) > (sev_rank.get(prev.severity or "", -1)):
+            if (sev_rank.get(sig.severity or "", -1)) > (
+                sev_rank.get(prev.severity or "", -1)
+            ):
                 deduped[sig.dedup_key] = sig
+            elif (
+                sig.rule_id == "DQ-002"
+                and sig.severity == prev.severity
+                and sig.explanation != prev.explanation
+            ):
+                deduped[sig.dedup_key] = prev.model_copy(
+                    update={
+                        "explanation": "\n".join(
+                            sorted(
+                                set(prev.explanation.split("\n")) | {sig.explanation}
+                            )
+                        )
+                    }
+                )
 
     ordered = sorted(
         deduped.values(),

@@ -86,7 +86,9 @@ def healthy_multi_year_rows():
     for i, yr in enumerate((2023, 2024, 2025)):
         e = date(yr, 3, 31)
         rev = Decimal(1000 + i * 100)
-        emp = rev * Decimal("0.55")  # Structurally high IT services employee cost (stable 55%)
+        emp = rev * Decimal(
+            "0.55"
+        )  # Structurally high IT services employee cost (stable 55%)
         pat = rev * Decimal("0.20")
         cfo = pat * Decimal("1.10")
         rows.extend(
@@ -132,14 +134,14 @@ def test_healthy_company_zero_financial_risk_false_positives():
 def test_employee_cost_ratio_requires_historical_and_peer_context():
     rows = [
         rec("revenue_operations", "1000", date(2023, 3, 31)),
-        rec("employee_expense", "500", date(2023, 3, 31)),   # 50%
+        rec("employee_expense", "500", date(2023, 3, 31)),  # 50%
         rec("profit_after_tax", "200", date(2023, 3, 31)),
         rec("revenue_operations", "1000", date(2024, 3, 31)),
-        rec("employee_expense", "520", date(2024, 3, 31)),   # 52% (+200 bps)
-        rec("profit_after_tax", "180", date(2024, 3, 31)),   # -200 bps
+        rec("employee_expense", "520", date(2024, 3, 31)),  # 52% (+200 bps)
+        rec("profit_after_tax", "180", date(2024, 3, 31)),  # -200 bps
         rec("revenue_operations", "1000", date(2025, 3, 31)),
-        rec("employee_expense", "545", date(2025, 3, 31)),   # 54.5% (+250 bps)
-        rec("profit_after_tax", "150", date(2025, 3, 31)),   # -300 bps
+        rec("employee_expense", "545", date(2025, 3, 31)),  # 54.5% (+250 bps)
+        rec("profit_after_tax", "150", date(2025, 3, 31)),  # -300 bps
     ]
     _, report = run_pipeline(
         rows, peer_medians={("employee_cost_ratio", date(2025, 3, 31)): Decimal("0.51")}
@@ -159,7 +161,9 @@ def test_liquidity_temporary_vs_persistent_critical():
         rec("total_current_assets", "180", date(2024, 3, 31)),
         rec("total_current_liabilities", "200", date(2024, 3, 31)),  # 0.90x
         rec("total_current_assets", "120", date(2025, 3, 31)),
-        rec("total_current_liabilities", "200", date(2025, 3, 31)),  # 0.60x (2 declining yrs)
+        rec(
+            "total_current_liabilities", "200", date(2025, 3, 31)
+        ),  # 0.60x (2 declining yrs)
     ]
     _, report = run_pipeline(rows)
     s25 = get_sig(report, "LIQ-001", date(2025, 3, 31))
@@ -278,3 +282,29 @@ def test_consistency_issue_preserves_exact_basis_in_warnings():
     ]
     assert len(rc) == 1
     assert rc[0].basis.standard == "IND AS"
+
+
+def test_duplicate_consistency_details_are_order_independent():
+    from backend.app.schemas.analysis import Basis
+    from backend.app.schemas.trends import ConsistencyIssue, TrendReport
+
+    basis = Basis(
+        company="Synthetic", scope="consolidated", standard="IND AS", currency="INR"
+    )
+    issues = tuple(
+        ConsistencyIssue(
+            company=basis.company,
+            basis=basis,
+            issue_type="restatement_conflict",
+            detail=detail,
+            affected_ends=(date(2025, 3, 31),),
+        )
+        for detail in ("Assets conflict", "Equity conflict")
+    )
+    first = detect_warnings(trends=TrendReport(consistency_issues=issues))
+    second = detect_warnings(
+        trends=TrendReport(consistency_issues=tuple(reversed(issues)))
+    )
+    assert first == second
+    assert len(first.warnings) == 1
+    assert first.warnings[0].explanation == "Assets conflict\nEquity conflict"

@@ -16,7 +16,9 @@ if config.config_file_name is not None:
 
 env_url = os.environ.get("DATABASE_URL")
 if env_url:
-    config.set_main_option("sqlalchemy.url", env_url)
+    # ConfigParser treats percent characters in percent-encoded passwords as
+    # interpolation. Preserve the actual URL when loading it from the environment.
+    config.set_main_option("sqlalchemy.url", env_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

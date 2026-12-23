@@ -129,6 +129,36 @@ class ProcessingJob(Base):
     )
 
 
+class ExtractionSnapshot(Base):
+    """Immutable extraction export and the exact Stage 3A input context."""
+
+    __tablename__ = "extraction_snapshots"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "snapshot_sha256", name="uq_extraction_snapshot"
+        ),
+        Index("ix_extraction_snapshots_document_created", "document_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    document_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("documents.id", ondelete="RESTRICT"), nullable=False
+    )
+    snapshot_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    export_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    export_path: Mapped[str] = mapped_column(Text, nullable=False)
+    document_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    primary_period_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    reference_inputs_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    flag_ids_json: Mapped[list[str]] = mapped_column(JSONDoc, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    document: Mapped[Document] = relationship()
+
+
 class Statement(Base):
     __tablename__ = "statements"
     __table_args__ = (
@@ -136,9 +166,7 @@ class Statement(Base):
             "statement_type IN ('balance_sheet', 'income_statement', 'cash_flow')",
             name="valid_statement_type",
         ),
-        CheckConstraint(
-            "scope IN ('consolidated', 'standalone')", name="valid_scope"
-        ),
+        CheckConstraint("scope IN ('consolidated', 'standalone')", name="valid_scope"),
         CheckConstraint(
             "period_type IN ('annual', 'quarterly', 'other')", name="valid_period_type"
         ),
@@ -208,8 +236,8 @@ class Observation(Base):
         UniqueConstraint(
             "statement_id", "source_row_id", name="uq_observations_stmt_source_row"
         ),
+        Index("uq_observations_successor", "supersedes_id", unique=True),
         Index("ix_observations_statement_code", "statement_id", "code"),
-        Index("ix_observations_supersedes", "supersedes_id"),
     )
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
@@ -299,6 +327,12 @@ class AnalysisRun(Base):
             "status IN ('pending', 'running', 'completed', 'failed')",
             name="valid_run_status",
         ),
+        Index(
+            "ix_analysis_runs_actor_type_created",
+            "created_by",
+            "run_type",
+            "created_at",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
@@ -323,9 +357,7 @@ class AnalysisRun(Base):
 
 class ValidationResultRow(Base):
     __tablename__ = "validation_results"
-    __table_args__ = (
-        Index("ix_validation_results_run_rule", "run_id", "rule_id"),
-    )
+    __table_args__ = (Index("ix_validation_results_run_rule", "run_id", "rule_id"),)
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
     run_id: Mapped[UUID] = mapped_column(
@@ -358,6 +390,7 @@ class MetricResultRow(Base):
             "metric_code",
             "period_end",
         ),
+        Index("ix_metric_results_run_stage", "run_id", "stage"),
     )
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
@@ -450,9 +483,7 @@ class WarningSignalRow(Base):
 
 class PeerComparisonRow(Base):
     __tablename__ = "peer_comparisons"
-    __table_args__ = (
-        Index("ix_peer_comparisons_run_metric", "run_id", "metric_code"),
-    )
+    __table_args__ = (Index("ix_peer_comparisons_run_metric", "run_id", "metric_code"),)
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
     run_id: Mapped[UUID] = mapped_column(
@@ -486,9 +517,7 @@ class AuditEvent(Base):
     """Append-only immutable audit trail for uploads, corrections, flags and runs."""
 
     __tablename__ = "audit_events"
-    __table_args__ = (
-        Index("ix_audit_events_entity", "entity_type", "entity_id"),
-    )
+    __table_args__ = (Index("ix_audit_events_entity", "entity_type", "entity_id"),)
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
     actor_id: Mapped[UUID | None] = mapped_column(
@@ -517,4 +546,18 @@ def _forbid_observation_mutation(mapper, connection, target):
 @event.listens_for(AuditEvent, "before_update")
 @event.listens_for(AuditEvent, "before_delete")
 def _forbid_audit_mutation(mapper, connection, target):
-    raise ValueError("AuditEvent rows are append-only and cannot be modified or deleted")
+    raise ValueError(
+        "AuditEvent rows are append-only and cannot be modified or deleted"
+    )
+
+
+@event.listens_for(ExtractionSnapshot, "before_update")
+@event.listens_for(ExtractionSnapshot, "before_delete")
+def _forbid_snapshot_mutation(mapper, connection, target):
+    raise ValueError("ExtractionSnapshot rows are append-only")
+
+
+@event.listens_for(ManualFlag, "before_update")
+@event.listens_for(ManualFlag, "before_delete")
+def _forbid_flag_mutation(mapper, connection, target):
+    raise ValueError("ManualFlag rows are append-only")

@@ -4,6 +4,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
+from pydantic import Field
+
 from .catalog import Contract, StatementType
 from .financial import Source, Unit
 
@@ -21,6 +23,14 @@ class FieldKey(Contract):
     code: str
     start: date | None = None
     end: date
+
+
+class CorrectionLineage(Contract):
+    observation_uuid: str
+    supersedes_uuid: str
+    reason: str
+    verification_status: str
+    previous_observation_ids: tuple[str, ...]
 
 
 class Evidence(Contract):
@@ -43,6 +53,9 @@ class Evidence(Contract):
     source_check: Literal["matched", "mismatch", "not_checked", "reference_unavailable"]
     reference_ids: tuple[str, ...] = ()
     issues: tuple[str, ...] = ()
+    correction: CorrectionLineage | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class PreparedField(Contract):

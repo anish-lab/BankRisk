@@ -1,14 +1,14 @@
-# Phase 3H-1 · Database Foundation & Schema Reference
+# Database foundation and schema reference
 
 SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `docker-compose.yml`), designed for zero-loss `Decimal` storage, SHA-256 document deduplication, append-only observation/audit history, and clean handoff to Phase 3H-2 (FastAPI) and Codex.
 
 ## Exact Decimal & Cross-Dialect Types (`backend/app/db/base.py`)
 
-- **`ExactDecimal`**: PostgreSQL stores **unconstrained `NUMERIC`** (arbitrary precision & scale, zero float rounding). SQLite stores canonical decimal strings in **`TEXT`** (avoiding SQLite `REAL` affinity). Rejects `bool`, `NaN`, and `Infinity`.
+- **`ExactDecimal`**: PostgreSQL stores **unconstrained `NUMERIC`** (precision and scale preserved within PostgreSQL's limits). SQLite stores canonical decimal strings in **`TEXT`** (avoiding SQLite `REAL` affinity). Accepts exact Decimal, string or integer input and rejects float, bool and nonfinite amounts.
 - **`JSONDoc`**: `JSONB` on PostgreSQL, `JSON` on SQLite.
 - **`UUIDType`**: Native `UUID` on PostgreSQL, cross-dialect `Uuid(as_uuid=True)` elsewhere.
 
-## Tables (`alembic/versions/0001_initial_schema.py`)
+## Tables (`0001_initial_schema` and `0002_extraction_snapshots`)
 
 | Table | Purpose & Key Guarantees |
 |---|---|
@@ -17,7 +17,8 @@ SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `
 | `documents` | Uploaded reports keyed by unique `sha256` (`CHAR(64)` check), `format` (`pdf \| xlsx`), `storage_path` |
 | `processing_jobs` | DB-backed persistent job queue (`pending \| running \| completed \| failed \| cancelled`) surviving restarts |
 | `statements` | Statement headers scoped by `(document_id, context_key)` unique key (safe with nullable `period_start` / `accounting_standard`) |
-| `observations` | **Append-only.** Unique `(statement_id, source_row_id)`, `ExactDecimal` `reported_value`/`normalized_value`, `supersedes_id` self-FK, `missing_reason` check |
+| `observations` | **Append-only.** Unique `(statement_id, source_row_id)`, `ExactDecimal` `reported_value`/`normalized_value`, `supersedes_id` self-FK, unique non-null successor, `missing_reason` check |
+| `extraction_snapshots` | **Append-only.** Exact export hash and path, full extraction JSON (including quarantined rows), reference transcriptions, primary-period context, local flag IDs and canonical snapshot hash. Unique per document and snapshot hash. |
 | `manual_flags` | Append-only flag history per observation |
 | `presentation_contexts` | Reviewed `3B`/`3C`/`3D` presentation confirmations with pages, notes and reviewer FK |
 | `analysis_runs` | Versioned runs (`3A..3G` or `pipeline`), `parent_run_id`, `input_hashes_json`, `threshold_version` |
@@ -30,8 +31,17 @@ SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `
 
 ### Append-Only Enforcement
 
-- **ORM layer (all dialects):** SQLAlchemy `before_update` and `before_delete` listeners on `Observation` and `AuditEvent` raise `ValueError`.
-- **Database layer (PostgreSQL):** Alembic migration `0001_initial_schema` installs `bankrisk_forbid_mutation()` triggers (`trg_observations_append_only`, `trg_audit_events_append_only`) blocking raw SQL `UPDATE`/`DELETE`.
+- **ORM layer (all dialects)** uses SQLAlchemy `before_update` and `before_delete` listeners on observations, audit events, extraction snapshots and manual flags.
+- **Database layer (PostgreSQL)** uses migrations `0001_initial_schema` and `0002_extraction_snapshots` to install `bankrisk_forbid_mutation()` triggers blocking raw SQL `UPDATE`/`DELETE` on those four tables. The SQLite application engine enables foreign keys.
+- Correction insertion locks the predecessor, requires an exact normalized amount and reuses an identical retry. The unique successor index rejects divergent correction chains. If incompatible pre-existing correction branches exist, migration fails for investigation and preserves them.
+
+### Extraction replay and integration
+
+The original normalized structured observation table did not retain the evidence required to reproduce Stage 3A. Migration `0002` adds immutable extraction snapshots while preserving existing observations. The local corpus importer verifies each underlying report and export hash, retains the original JSON, and loads the same reviewed primary periods and independent reference inputs used by Stage 3A. It also imports reviewed Stage 3B/C/D presentation contexts. Unmapped or invalid rows remain in the snapshot for the preparation engine's quarantine. The source path is retained for internal evidence and must be redacted at external API boundaries.
+
+An already registered document can be backfilled. An identical snapshot retry does not add another row. Conflicting financial values under the same immutable observation identity abort the transaction instead of modifying history. Changing flags or provenance produces a new snapshot and retains the older version. The importer checks input hashes before committing. The new run/actor and metric/run indexes match analysis-run history and result queries.
+
+An independently verified SQLite import of the 21 current export files created 21 snapshots, 6 presentation contexts, 164 statements, 2,238 structured observations and 5 companies. The identical repeat created no rows. Original input hashes were unchanged. The updated database tests include backfill, immutable overwrite rejection, exact-value bind checks, foreign keys, correction retry/branch protection and snapshot append-only enforcement.
 
 ## Developer Commands
 
@@ -39,9 +49,10 @@ SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `
 # 1. Start PostgreSQL 16 (defaults to host port 5433 to avoid shadowing host Postgres on 5432)
 docker compose up -d postgres
 
-# 2. Configure .env (copy from .env.example; never commit .env)
-#    DATABASE_URL=postgresql+psycopg://bankrisk:bankrisk_local_dev@localhost:5433/bankrisk
-#    TEST_DATABASE_URL=postgresql+psycopg://bankrisk:bankrisk_local_dev@localhost:5433/bankrisk
+# 2. Set DATABASE_URL to the intended development connection in the environment.
+#    Set TEST_DATABASE_URL to a separate disposable PostgreSQL database.
+#    The live tests perform destructive migration round trips. Never point
+#    TEST_DATABASE_URL at your development database.
 
 # 3. Apply Alembic migrations
 rtk uv run --locked alembic upgrade head
@@ -51,10 +62,10 @@ rtk uv run --locked python -m scripts.import_local_corpus --root data/processed
 
 # 5. Run full test suite (with live PG16 via TEST_DATABASE_URL)
 rtk uv run --locked python -m pytest -q
-rtk uv run --locked ruff check backend/app/db alembic/env.py alembic/versions/0001_initial_schema.py scripts/import_local_corpus.py tests/unit/test_database.py
+rtk uv run --locked ruff check backend/app/db alembic scripts/import_local_corpus.py tests/unit/test_database.py
 ```
 
-## Live PostgreSQL 16 Verification Results
+## Historical Phase 3H-1 PostgreSQL 16 verification
 
 - **Environment:** Docker Desktop `29.1.2`, `postgres:16-alpine` (**PostgreSQL 16.16**), mapped to host port **`5433`** (avoiding collision with host Windows service `postgresql-x64-18` on `5432`).
 - **Alembic migrations:** `alembic upgrade head` → `0001_initial_schema (head)`, plus full `upgrade → downgrade → upgrade` round-trip verified live on PostgreSQL 16.16.
