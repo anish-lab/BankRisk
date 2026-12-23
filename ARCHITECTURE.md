@@ -30,6 +30,8 @@ Stage 3G uses backend/app/analysis/peers.py and schemas/peers.py for read-only p
 
 Phase 3H-1 adds the SQLAlchemy 2 + Alembic database foundation under `backend/app/db/` and `alembic/` targeting PostgreSQL 16 (`docker-compose.yml`), using `ExactDecimal` (`NUMERIC` on PG / canonical `TEXT` on SQLite), SHA-256 document deduplication, persistent `processing_jobs`, and append-only `observations`/`audit_events` (ORM listeners + PG triggers). See [database schema reference](docs/dashboard/DATABASE_SCHEMA.md).
 
-Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic will eventually store metadata, observations, versions and review history. Gemini will handle optional peer discovery independently of extraction. FastAPI will expose services to React and TypeScript. None of these integrations is active.
+Phase 3H-2 adds the FastAPI `/api/v1` foundation under `backend/app/core/`, `backend/app/api/`, `backend/app/schemas/api.py`, and `backend/app/main.py` with Argon2id + HTTP-only JWT cookie auth, RBAC (`admin`/`analyst`/`viewer`), validated PDF/XLSX uploads, persistent job APIs, centralized error envelopes, and redacted JSON logging. See [API reference](docs/dashboard/API.md).
+
+Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic stores metadata, observations, versions and review history. The versioned FastAPI foundation supports authenticated workspace operations. Gemini and the React and TypeScript frontend remain future integration work.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

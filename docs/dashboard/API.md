@@ -1,0 +1,88 @@
+# Phase 3H-2 · FastAPI Backend Foundation & API Reference
+
+Versioned `/api/v1` FastAPI backend reusing the Phase 3H-1 PostgreSQL 16 SQLAlchemy models. **Zero** Stage 2 or Stage `3A–3G` financial calculation logic is duplicated or modified.
+
+## Architecture
+
+- **`backend/app/main.py`:** `create_app(settings=None, engine=None)` factory configuring CORS, security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Request-ID`), structured JSON request logging, centralized exception handlers, and `/api/v1` routes.
+- **`backend/app/core/config.py`:** `pydantic-settings` configuration loaded from `.env` (`DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_EXPIRE_MINUTES`, `COOKIE_SECURE`, `CORS_ORIGINS`, `UPLOAD_ROOT`, `MAX_UPLOAD_BYTES`, `LOG_LEVEL`).
+- **`backend/app/core/security.py`:** Argon2id password hashing (`pwdlib.PasswordHash.recommended()`) and HS256 JWT access tokens (`sub`, `role`, `iat`, `exp`, `jti`, `typ`).
+- **`backend/app/core/logging.py`:** Structured JSON logs redacting passwords, tokens, cookies, API keys, and raw financial values (`reported_value`, `normalized_value`, `raw_text`).
+- **`backend/app/core/errors.py`:** Centralized `AppError` hierarchy returning consistent JSON envelopes:
+  ```json
+  { "error": { "code": "...", "message": "...", "details": null } }
+  ```
+  Validation (`422`) responses strip raw inputs so passwords/secrets are never echoed.
+- **`backend/app/schemas/api.py`:** Strict `extra="forbid"` request models, `PageResponse[T]`, and `ExactDecimalStr` serializing `Decimal` amounts as exact JSON strings (never floats).
+
+## Authentication & RBAC
+
+- Sessions use **HTTP-only** JWT cookies (`bankrisk_session`, `SameSite=Lax`, configurable `Secure`).
+- First self-registered user bootstraps `admin`; all subsequent self-registrations receive least-privilege **`viewer`** (`extra="forbid"` prevents role injection).
+- Roles:
+  - **`viewer`:** Read companies, documents, jobs, and own profile (`/auth/me`).
+  - **`analyst`:** `viewer` + create/update companies, upload documents, create/cancel processing jobs.
+  - **`admin`:** `analyst` + list users and update roles/activation status.
+
+## Endpoints (`/api/v1`)
+
+| Method & Path | Role | Purpose |
+|---|---|---|
+| `GET /api/v1/health` | Public | Liveness & DB connectivity (`SELECT 1`) |
+| `POST /api/v1/auth/register` | Public | Register account (Argon2id hash; first user = `admin`, others = `viewer`) |
+| `POST /api/v1/auth/login` | Public | Authenticate and set HTTP-only JWT cookie |
+| `POST /api/v1/auth/logout` | Public | Clear session cookie |
+| `GET /api/v1/auth/me` | Authenticated | Return active user profile |
+| `GET /api/v1/auth/users` | `admin` | List accounts |
+| `PATCH /api/v1/auth/users/{user_id}/role` | `admin` | Update role / `is_active` (audited) |
+| `GET /api/v1/companies` | Authenticated | Paginated company list with `?q=` search |
+| `POST /api/v1/companies` | `analyst` / `admin` | Create issuer (unique `legal_name` and optional `isin`) |
+| `GET /api/v1/companies/{company_id}` | Authenticated | Fetch single company |
+| `PATCH /api/v1/companies/{company_id}` | `analyst` / `admin` | Update issuer metadata (audited) |
+| `POST /api/v1/companies/{company_id}/documents` | `analyst` / `admin` | Validated multipart PDF/XLSX upload (magic bytes, size limit, sanitized filename, SHA-256 dedup) |
+| `GET /api/v1/documents` | Authenticated | Paginated documents (`?company_id=`) |
+| `GET /api/v1/documents/{document_id}` | Authenticated | Document metadata |
+| `POST /api/v1/jobs` | `analyst` / `admin` | Enqueue persistent DB-backed `ProcessingJob` |
+| `GET /api/v1/jobs` | Authenticated | Paginated jobs (`?status=`, `?document_id=`) |
+| `GET /api/v1/jobs/{job_id}` | Authenticated | Job status & metadata |
+| `POST /api/v1/jobs/{job_id}/cancel` | `analyst` / `admin` | Cancel `pending`/`running` job (audited) |
+
+Interactive docs: `/docs` (Swagger UI), `/redoc`, and `/api/v1/openapi.json`.
+
+## Running Locally
+
+```powershell
+docker compose up -d postgres
+rtk uv run --locked alembic upgrade head
+rtk uv run --locked uvicorn backend.app.main:create_app --factory --reload --port 8000
+```
+
+Set a persistent `JWT_SECRET_KEY` and `DATABASE_URL` in `.env` (never commit `.env`).
+
+## Security & Integration Audit (Phase 3H-2)
+
+Independent takeover review strengthened the original controls. PostgreSQL transaction locks serialize registration, last-admin changes, duplicate uploads and job cancellation. Roles are rechecked for concurrent user management. CSRF tokens are bound to the JWT and logout requires CSRF for a live session. Production registration defaults closed, and the first production administrator requires trusted provisioning. Existing clients must log in again to obtain session-bound CSRF tokens.
+
+Login limiting uses separate bounded IP and account buckets. An ASGI body limit applies before multipart parsing, permitting 64 KiB framing overhead beyond the upload limit. Other requests have a 1 MiB body cap. XLSX validation checks ZIP archive structure, paths, encryption, macro entries and CRC. Duplicate uploads validate the existing file and reject cross-company reuse. Rollback cleanup preserves files if the database outcome is uncertain. Duplicate company uniqueness races and concurrent cancellation return consistent conflict responses.
+
+- **CSRF protection:** Double-submit pattern (`bankrisk_csrf` readable cookie paired with `X-CSRF-Token` header checked via `hmac.compare_digest` on all cookie-authenticated `POST`/`PATCH`/`PUT`/`DELETE` routes; allowed in CORS `allow_headers`).
+- **Production settings enforcement (`Settings` validator):** `JWT_SECRET_KEY` must be ≥32 chars; `environment=production` requires explicit `JWT_SECRET_KEY`, `COOKIE_SECURE=true`, and forbids wildcard CORS `*`.
+- **Login rate limiting:** Thread-safe single-process sliding-window limiter (`SlidingWindowLimiter`, default `10` attempts / `300s` per `(ip, email)` → `429 rate_limited`). Multi-worker production deployments should back this with Redis or an API gateway.
+- **Last-admin protection:** `PATCH /auth/users/{user_id}/role` rejects demoting/deactivating the sole active `admin` (`409`).
+- **Upload hardening:** Exact bounded streaming read (never buffers > `max_upload_bytes + 1`), PDF `%PDF-x.y` version header check, XLSX archive validation (corrupt ZIP, missing `[Content_Types].xml`, zip-slip path traversal, entry count & uncompressed size zip-bomb caps), sanitized filenames, content-addressed atomic temp-file write with rollback cleanup (zero orphan files).
+- **Remaining documented limitations:**
+  - Stateless JWT logout clears cookies; server-side token revocation requires a future Redis/DB denylist if stolen before `exp`.
+  - Phase 1 uses workspace-wide RBAC (no multi-tenant org isolation yet).
+  - `POST /api/v1/jobs` registers persistent `pending` jobs only — background worker execution is planned for Phases 3H-3/3H-4.
+  - Upstream Starlette deprecation warning (`Using httpx with starlette.testclient is deprecated; install httpx2 instead`): retained `httpx==0.29.0` to avoid unnecessary dependency churn.
+
+## Verification
+
+- **Full test suite (live PostgreSQL 16 on `localhost:5433`):** **`184 passed, 1 warning in 39.58s`** (`0` skipped, `0` failed).
+- **Ruff check** (all Phase 3H-2 Python files): **`All checks passed!`**
+- **Lockfile check:** `uv lock --check` passed (`Resolved 65 packages in 8ms`).
+- **No Alembic migration required** — reuses `0001_initial_schema.py` completely.
+
+## Next Phase (Handoff to Phase 3H-3)
+
+Phase 3H-3 will integrate the existing Stage `3A–3G` engines into thin FastAPI service wrappers and Phase 3H-4 will expose review, correction, statement, ratio, working capital, trend, warning, peer, and source-evidence APIs. React frontend remains owned by Codex.

@@ -12,8 +12,9 @@
 | Phase 1, M3E | Multi-period trends and growth analysis | Complete, committed locally |
 | Phase 1, M3F | Financial warnings and risk signals engine | Complete, committed locally |
 | Phase 1, M3G | Peer comparison and analytical benchmarking | Complete, pushed on feature branch |
-| Phase 1, M3H-1 | Database foundation (PostgreSQL 16, SQLAlchemy 2, Alembic, corpus importer) | Implemented, awaiting review |
-| Phase 1, M3H-2–M3H-4 | FastAPI core, Stage 3A–3G integration, REST API layer | Awaiting approval for 3H-2 |
+| Phase 1, M3H-1 | Database foundation (PostgreSQL 16, SQLAlchemy 2, Alembic, corpus importer) | Complete, committed locally |
+| Phase 1, M3H-2 | FastAPI backend foundation (auth/RBAC, companies, uploads, jobs, OpenAPI) | Implemented, awaiting review |
+| Phase 1, M3H-3–M3H-4 | Stage 3A–3G engine integration and full analytical REST APIs | Awaiting approval for 3H-3 |
 | Phase 1, M4–M7 | React/TypeScript frontend (Codex ownership) and end-to-end integration | Planned |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |

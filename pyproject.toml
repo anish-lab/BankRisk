@@ -13,14 +13,29 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "alembic>=1.14,<2",
     "psycopg[binary]>=3.2,<4",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "pydantic-settings>=2.6,<3",
+    "python-multipart>=0.0.18,<1",
+    "pwdlib[argon2]>=0.2,<1",
+    "pyjwt>=2.9,<3",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff==0.17.8"]
+dev = ["pytest>=8,<10", "ruff==0.17.8", "httpx>=0.27,<1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
 markers = [
     "postgres: integration tests requiring a running PostgreSQL 16 instance (TEST_DATABASE_URL)",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.File",
+    "fastapi.Form",
+    "backend.app.api.deps.require_roles",
 ]
