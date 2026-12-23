@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine
 
+from backend.app.api.openapi import configure_openapi
 from backend.app.api.v1 import api_v1_router
 from backend.app.core.config import Settings
 from backend.app.core.errors import register_exception_handlers
@@ -15,6 +16,7 @@ from backend.app.core.logging import configure_logging
 from backend.app.core.middleware import RequestBodyLimit
 from backend.app.core.rate_limit import SlidingWindowLimiter
 from backend.app.db.session import make_engine, make_session_factory
+from backend.app.schemas.api import ErrorEnvelope
 
 logger = logging.getLogger("bankrisk.http")
 
@@ -30,13 +32,14 @@ def create_app(
         title=cfg.app_name,
         version=cfg.app_version,
         description=(
-            "BankRisk API foundation (Phase 3H-2). Exposes versioned /api/v1 endpoints "
+            "BankRisk exposes versioned /api/v1 endpoints "
             "for authentication/RBAC, company management, validated report uploads, and "
-            "persistent background processing jobs backed by PostgreSQL 16."
+            "persistent processing jobs and financial analysis backed by PostgreSQL 16."
         ),
         openapi_url=f"{cfg.api_v1_prefix}/openapi.json",
         docs_url="/docs",
         redoc_url="/redoc",
+        responses={code: {"model": ErrorEnvelope} for code in (400, 413, 422, 500)},
     )
 
     db_engine = engine or make_engine(cfg.database_url)
@@ -82,4 +85,5 @@ def create_app(
 
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
+    configure_openapi(app, cfg)
     return app

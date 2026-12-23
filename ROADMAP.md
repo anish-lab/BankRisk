@@ -15,7 +15,8 @@
 | Phase 1, M3H-1 | Database foundation (PostgreSQL 16, SQLAlchemy 2, Alembic, corpus importer) | Complete, committed locally |
 | Phase 1, M3H-2 | Secure FastAPI backend foundation | Reviewed, committed locally |
 | Phase 1, M3H-3 | Stage 3A–3G PostgreSQL engine integration and analytical REST APIs | Approved, committed locally |
-| Phase 1, M3H-4 | Persistent worker execution | Implemented locally, awaiting review |
+| Phase 1, M3H-4 | Persistent worker execution | Approved, committed locally |
+| Phase 1, M3H-5 | Frontend readiness and live API/worker integration | Verified locally, awaiting review |
 | Phase 1, M4–M7 | React/TypeScript frontend (Codex ownership) and end-to-end integration | Planned |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |

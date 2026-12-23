@@ -35,6 +35,8 @@ uv creates .venv from pyproject.toml and uv.lock. The local synthetic tests need
 
 For the PostgreSQL-backed API and worker, follow the [backup, migration, import and startup commands](docs/dashboard/DATABASE_SCHEMA.md) and [job API guide](docs/dashboard/API.md).
 
+For the upcoming React dashboard, see [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md), including local startup and authentication instructions.
+
 ## Guide
 
 - [Purpose](PROJECT.md) and [reliability measurements](docs/extraction/RELIABILITY.md)

@@ -1,6 +1,10 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3H-4
+## Current status · Milestone 3, Stage 3H-5
+
+Phase 3H-4 is approved and committed locally as `c22e155`. Phase 3H-5 verified the live API/worker and all nine financial result endpoints against the migrated development database with original reports preserved. OpenAPI now identifies cookie/CSRF authentication, typed error responses and job options. All 199 regression tests passed. See [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md) for startup and client integration. Await approval before committing 3H-5 or beginning frontend implementation.
+
+## Stage 3H-4 baseline
 
 Stage 3H-3 integrated PostgreSQL persistence and authenticated financial analysis APIs; the approved local commit is `3e4e58d`. Stage 3H-4 adds persistent background processing from document upload to extraction and analysis using migration `0003`, leased job claims, bounded retries, safe cancellation and atomic analysis completion. Isolated PostgreSQL verification matched 2,612 prepared fields and 3,218 analytical results. A separate real Infosys FY2025 upload matched direct extraction and preparation. All 199 tests passed (one existing dependency deprecation warning), with Ruff, dependency lock and migration checks passing. See [worker API](docs/dashboard/API.md) and [database commands](docs/dashboard/DATABASE_SCHEMA.md). Stage 3H-4 remains uncommitted pending review.
 

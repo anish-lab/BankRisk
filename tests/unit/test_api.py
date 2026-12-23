@@ -96,6 +96,30 @@ def test_health_security_headers_and_openapi(tmp_path: Path):
 
         spec = client.get("/api/v1/openapi.json").json()
         paths = set(spec["paths"].keys())
+        schemes = spec["components"]["securitySchemes"]
+        assert schemes["SessionCookie"]["name"] == "bankrisk_session"
+        assert schemes["CSRFHeader"]["name"] == "X-CSRF-Token"
+        job_post = spec["paths"]["/api/v1/jobs"]["post"]
+        assert job_post["security"] == [{"SessionCookie": [], "CSRFHeader": []}]
+        assert spec["paths"]["/api/v1/jobs"]["get"]["security"] == [
+            {"SessionCookie": []}
+        ]
+        assert "security" not in spec["paths"]["/api/v1/auth/login"]["post"]
+        assert spec["paths"]["/api/v1/auth/logout"]["post"]["security"][-1] == {}
+        for code in ("400", "401", "403", "409", "422"):
+            assert job_post["responses"][code]["content"]["application/json"][
+                "schema"
+            ] == {"$ref": "#/components/schemas/ErrorEnvelope"}
+        schemas = spec["components"]["schemas"]
+        assert schemas["JobCreate"]["properties"]["payload_json"]["anyOf"][0] == {
+            "$ref": "#/components/schemas/JobOptions"
+        }
+        assert "workbook_context" in schemas["JobOptions"]["properties"]
+        assert "idempotency_key" not in schemas["JobOptions"]["properties"]
+        assert {
+            item["type"]
+            for item in schemas["RatioResult"]["properties"]["value"]["anyOf"]
+        } == {"string", "null"}
         for expected in (
             "/api/v1/health",
             "/api/v1/auth/register",

@@ -133,3 +133,7 @@ Submit `{"job_type":"pipeline","document_id":"<uploaded UUID>"}` to extract and 
 Start the worker after migration with `rtk uv run --locked python -m backend.app.worker`. Run alongside the existing API process. See [database commands](DATABASE_SCHEMA.md).
 
 Verification on isolated PostgreSQL 16 matched 2,612 prepared fields and 3,218 analytical results through the background pipeline. A separate fresh real PDF upload matched 274 direct extraction observations and 140 prepared fields, generating 189 analytical results. The final regression suite passed all 199 tests (one existing upstream warning). These are parity results, and the original extraction accuracy limitations continue to apply.
+
+## Phase 3H-5 · Frontend readiness
+
+The live OpenAPI schema declares session-cookie and CSRF security, the shared error envelope and typed job options. See the [frontend handoff](../../FRONTEND_HANDOFF.md) for integration, local login, startup, job polling and source-evidence handling. The development API and worker successfully processed the existing four-company corpus and returned representative responses for every financial endpoint. The 199-test regression suite remains passing.
