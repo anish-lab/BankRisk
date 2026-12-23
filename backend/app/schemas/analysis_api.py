@@ -54,6 +54,8 @@ class AnalysisRequest(APIRequest):
 
     @model_validator(mode="after")
     def check_companies(self):
+        if self.idempotency_key and self.idempotency_key.startswith("worker:"):
+            raise ValueError("Reserved idempotency key prefix")
         if self.company_ids and len(set(self.company_ids)) != len(self.company_ids):
             raise ValueError("Company IDs must be unique")
         if (

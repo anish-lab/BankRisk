@@ -31,7 +31,9 @@ rtk uv sync --locked
 rtk uv run --locked python -m pytest -q
 ```
 
-uv creates .venv from pyproject.toml and uv.lock. No database, API credentials or reports are needed for tests. The blank .env.example is reserved for later. Keep private reports in ignored data/raw/<company>/ folders.
+uv creates .venv from pyproject.toml and uv.lock. The local synthetic tests need no reports or API credentials; PostgreSQL tests use a separate disposable `TEST_DATABASE_URL`. Keep private reports in ignored data/raw/<company>/ folders.
+
+For the PostgreSQL-backed API and worker, follow the [backup, migration, import and startup commands](docs/dashboard/DATABASE_SCHEMA.md) and [job API guide](docs/dashboard/API.md).
 
 ## Guide
 

@@ -160,6 +160,13 @@ class JobCreate(APIRequest):
     document_id: UUID | None = None
     job_type: Literal["extract", "prepare", "validate", "pipeline", "peer_compare"]
     payload_json: dict[str, Any] | None = None
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class JobResult(APIResponse):
+    document_id: UUID | None = None
+    extraction_snapshot_id: UUID | None = None
+    analysis_run_id: UUID | None = None
 
 
 class JobResponse(APIResponse):
@@ -174,3 +181,9 @@ class JobResponse(APIResponse):
     finished_at: datetime | None = None
     created_by: UUID | None = None
     created_at: datetime
+    attempt_count: int
+    attempt_limit: int
+    next_attempt_at: datetime | None = None
+    heartbeat_at: datetime | None = None
+    cancel_requested_at: datetime | None = None
+    result_json: JobResult | None = None

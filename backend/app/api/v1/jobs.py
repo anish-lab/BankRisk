@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -13,9 +14,16 @@ from backend.app.api.deps import (
     require_roles,
     serialize_mutation,
 )
-from backend.app.core.errors import ConflictError, NotFoundError
+from backend.app.core.errors import BadRequestError, ConflictError, NotFoundError
 from backend.app.db.models import AuditEvent, Document, ProcessingJob, User
-from backend.app.schemas.api import JobCreate, JobResponse, JobStatus, PageResponse
+from backend.app.schemas.api import (
+    JobCreate,
+    JobResponse,
+    JobResult,
+    JobStatus,
+    PageResponse,
+)
+from backend.app.schemas.jobs import JobOptions
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -26,13 +34,47 @@ def create_job(
     user: User = Depends(require_roles("analyst", "admin")),
     db: Session = Depends(get_db),
 ) -> ProcessingJob:
-    """Register a persistent ``pending`` processing job in PostgreSQL.
-
-    Note: Phase 3H-2 persists job records only; background worker execution of
-    extraction and Stage 3A–3G pipelines is planned for Phases 3H-3/3H-4.
-    """
-    if body.document_id is not None and db.get(Document, body.document_id) is None:
+    """Register a persistent pending processing job."""
+    document = db.get(Document, body.document_id) if body.document_id else None
+    if body.document_id and document is None:
         raise NotFoundError("Referenced document not found")
+    if body.job_type == "extract" and document is None:
+        raise BadRequestError("Extraction requires a document")
+    try:
+        options = JobOptions.model_validate(body.payload_json or {})
+    except ValidationError as exc:
+        raise BadRequestError("Invalid processing options") from exc
+    if (
+        document
+        and options.company_ids
+        and document.company_id not in options.company_ids
+    ):
+        raise BadRequestError("Document company must be included in analysis")
+    if body.idempotency_key:
+        with serialize_mutation(
+            db, f"bankrisk:job-key:{user.id}:{body.idempotency_key}"
+        ):
+            existing = db.scalar(
+                select(ProcessingJob).where(
+                    ProcessingJob.created_by == user.id,
+                    ProcessingJob.idempotency_key == body.idempotency_key,
+                )
+            )
+            if existing:
+                if (existing.document_id, existing.job_type, existing.payload_json) != (
+                    body.document_id,
+                    body.job_type,
+                    body.payload_json,
+                ):
+                    raise ConflictError(
+                        "Idempotency key already used for different options"
+                    )
+                return existing
+            return _insert_job(db, user, body)
+    return _insert_job(db, user, body)
+
+
+def _insert_job(db, user, body):
     job = ProcessingJob(
         document_id=body.document_id,
         job_type=body.job_type,
@@ -40,6 +82,7 @@ def create_job(
         progress=0,
         payload_json=body.payload_json,
         created_by=user.id,
+        idempotency_key=body.idempotency_key,
     )
     db.add(job)
     db.flush()
@@ -110,11 +153,13 @@ def cancel_job(
         )
         if job is None:
             raise NotFoundError("Processing job not found")
-        if job.status not in ("pending", "running"):
+        if job.status not in ("pending", "running") or job.cancel_requested_at:
             raise ConflictError(f"Cannot cancel job in status '{job.status}'")
         before = {"status": job.status}
-        job.status = "cancelled"
-        job.finished_at = datetime.now(UTC)
+        job.cancel_requested_at = datetime.now(UTC)
+        if job.status == "pending":
+            job.status = "cancelled"
+            job.finished_at = job.cancel_requested_at
         db.add(
             AuditEvent(
                 actor_id=user.id,
@@ -122,9 +167,54 @@ def cancel_job(
                 entity_type="processing_job",
                 entity_id=str(job.id),
                 before_json=before,
-                after_json={"status": "cancelled"},
+                after_json={"status": job.status, "cancel_requested": True},
             )
         )
         db.commit()
     db.refresh(job)
     return job
+
+
+@router.post("/{job_id}/retry", response_model=JobResponse)
+def retry_job(
+    job_id: UUID,
+    user: User = Depends(require_roles("analyst", "admin")),
+    db: Session = Depends(get_db),
+) -> ProcessingJob:
+    with serialize_mutation(db, f"bankrisk:job:{job_id}"):
+        job = db.scalar(
+            select(ProcessingJob).where(ProcessingJob.id == job_id).with_for_update()
+        )
+        if job is None:
+            raise NotFoundError("Processing job not found")
+        if job.status != "failed":
+            raise ConflictError("Only failed jobs can be retried")
+        job.status = "pending"
+        job.attempt_limit = job.attempt_count + 3
+        job.error_message = None
+        job.finished_at = None
+        job.next_attempt_at = None
+        job.progress = 0
+        db.add(
+            AuditEvent(
+                actor_id=user.id,
+                action="job_retried",
+                entity_type="processing_job",
+                entity_id=str(job.id),
+                after_json={"status": "pending"},
+            )
+        )
+        db.commit()
+    return job
+
+
+@router.get("/{job_id}/result", response_model=JobResult)
+def get_result(
+    job_id: UUID, _: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    job = db.get(ProcessingJob, job_id)
+    if job is None:
+        raise NotFoundError("Processing job not found")
+    if job.status != "completed" or job.result_json is None:
+        raise ConflictError("Job result is unavailable")
+    return job.result_json

@@ -357,6 +357,7 @@ def run_analysis(
     peer_target_id=None,
     allow_unconfirmed_standard=False,
     idempotency_key=None,
+    before_commit=None,
 ):
     """Execute one atomic synchronous analysis and commit its persistent run record."""
     if company_ids is not None and not company_ids:
@@ -396,6 +397,8 @@ def run_analysis(
                     )
                 for r in previous:
                     if r.status == "completed":
+                        if before_commit:
+                            before_commit(db, r)
                         db.commit()
                         return r
             fields, presentations, metadata = load_inputs(db, company_ids, scope)
@@ -428,6 +431,8 @@ def run_analysis(
             if not idempotency_key:
                 for r in _previous(db, actor_id, "fingerprint", fingerprint):
                     if r.status == "completed":
+                        if before_commit:
+                            before_commit(db, r)
                         db.commit()
                         return r
 
@@ -480,6 +485,8 @@ def run_analysis(
                     after_json={"status": "completed", "fingerprint": fingerprint},
                 )
             )
+            if before_commit:
+                before_commit(db, run)
             db.commit()
             return run
     except (AnalysisInputError, AnalysisConflictError, AnalysisFailedError):

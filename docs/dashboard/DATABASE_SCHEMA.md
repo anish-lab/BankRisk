@@ -8,14 +8,14 @@ SQLAlchemy 2 + Alembic persistence foundation targeting **PostgreSQL 16** (via `
 - **`JSONDoc`**: `JSONB` on PostgreSQL, `JSON` on SQLite.
 - **`UUIDType`**: Native `UUID` on PostgreSQL, cross-dialect `Uuid(as_uuid=True)` elsewhere.
 
-## Tables (`0001_initial_schema` and `0002_extraction_snapshots`)
+## Tables (`0001_initial_schema` through `0003_processing_worker`)
 
 | Table | Purpose & Key Guarantees |
 |---|---|
 | `users` | Auth accounts (`email` unique, `password_hash`, `role` in `viewer \| analyst \| admin`, `is_active`) |
 | `companies` | Unrestricted issuers (`legal_name` unique, optional `isin` unique, `ticker`, `sector`, `reporting_currency`) |
 | `documents` | Uploaded reports keyed by unique `sha256` (`CHAR(64)` check), `format` (`pdf \| xlsx`), `storage_path` |
-| `processing_jobs` | DB-backed persistent job queue (`pending \| running \| completed \| failed \| cancelled`) surviving restarts |
+| `processing_jobs` | Persistent queue (`pending \| running \| completed \| failed \| cancelled`), actor/key uniqueness, lease token and expiration, heartbeat, attempt count/limit, retry scheduling, cancellation request and result IDs |
 | `statements` | Statement headers scoped by `(document_id, context_key)` unique key (safe with nullable `period_start` / `accounting_standard`) |
 | `observations` | **Append-only.** Unique `(statement_id, source_row_id)`, `ExactDecimal` `reported_value`/`normalized_value`, `supersedes_id` self-FK, unique non-null successor, `missing_reason` check |
 | `extraction_snapshots` | **Append-only.** Exact export hash and path, full extraction JSON (including quarantined rows), reference transcriptions, primary-period context, local flag IDs and canonical snapshot hash. Unique per document and snapshot hash. |
@@ -54,16 +54,27 @@ docker compose up -d postgres
 #    The live tests perform destructive migration round trips. Never point
 #    TEST_DATABASE_URL at your development database.
 
+# Back up the default Docker database before migration (substitute configured user/database if different).
+New-Item -ItemType Directory -Force data/backups
+rtk proxy docker compose exec -T postgres pg_dump -U bankrisk -d bankrisk -Fc -f /tmp/bankrisk-before-h4.dump
+rtk proxy docker compose cp postgres:/tmp/bankrisk-before-h4.dump data/backups/bankrisk-before-h4.dump
+
 # 3. Apply Alembic migrations
 rtk uv run --locked alembic upgrade head
 
 # 4. Import local extraction corpus (idempotent, read-only on source files)
 rtk uv run --locked python -m scripts.import_local_corpus --root data/processed
 
+# Start API and independent worker in separate terminals.
+rtk uv run --locked uvicorn backend.app.main:create_app --factory --port 8000
+rtk uv run --locked python -m backend.app.worker
+
 # 5. Run full test suite (with live PG16 via TEST_DATABASE_URL)
 rtk uv run --locked python -m pytest -q
 rtk uv run --locked ruff check backend/app/db alembic scripts/import_local_corpus.py tests/unit/test_database.py
 ```
+
+Migration `0003` is additive. Back up the ignored `data/` source and export directories alongside the database. The worker claims ready rows using `SKIP LOCKED`, renews a 120-second lease every 40 seconds, and polls idle queues every two seconds. Expired leases are recovered; transient database failures retry with bounded exponential delay (three total attempts by default). A fencing token prevents old attempts from committing after reclaim. A graceful stop finishes the current job and stops taking new work. Extraction is outside database transactions; a completed import is a durable checkpoint even if later analysis is cancelled. A cancellation or lease loss before final analysis commit rolls back that run and its results. Interrupted extraction exports may remain locally for diagnosis. OCR/parser operations are cooperative only at stage boundaries.
 
 ## Historical Phase 3H-1 PostgreSQL 16 verification
 

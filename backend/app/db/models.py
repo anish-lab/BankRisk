@@ -108,6 +108,11 @@ class ProcessingJob(Base):
             name="valid_job_status",
         ),
         Index("ix_processing_jobs_status", "status"),
+        Index("ix_processing_jobs_claim", "status", "next_attempt_at", "created_at"),
+        Index("ix_processing_jobs_lease", "status", "lease_expires_at"),
+        UniqueConstraint(
+            "created_by", "idempotency_key", name="uq_processing_jobs_actor_key"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
@@ -119,6 +124,24 @@ class ProcessingJob(Base):
     progress: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str | None] = mapped_column(Text)
     payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    attempt_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    attempt_limit: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=3, server_default="3"
+    )
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_token: Mapped[UUID | None] = mapped_column(UUIDType)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    result_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    analysis_run_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("analysis_runs.id", ondelete="RESTRICT")
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[UUID | None] = mapped_column(

@@ -73,7 +73,6 @@ Login limiting uses separate bounded IP and account buckets. An ASGI body limit 
 - **Remaining documented limitations:**
   - Stateless JWT logout clears cookies; server-side token revocation requires a future Redis/DB denylist if stolen before `exp`.
   - Phase 1 uses workspace-wide RBAC (no multi-tenant org isolation yet).
-  - `POST /api/v1/jobs` registers persistent `pending` jobs only — background worker execution is planned for Phases 3H-3/3H-4.
   - Upstream Starlette deprecation warning (`Using httpx with starlette.testclient is deprecated; install httpx2 instead`): retained `httpx==0.29.0` to avoid unnecessary dependency churn.
 
 ## Verification
@@ -108,8 +107,29 @@ POST accepts company_ids (optional), scope, balance_mode, peer_period_end, peer_
 
 Result lists support limit (1–100), offset, company_id, period_end, scope, standard (UNCONFIRMED selects null), currency, status and metric_code (rule ID for validations and warnings; peer quality for status). Peer company_id filters the target. Financial fields remain exact Decimal strings or null. Source responses retain original page/cell and hash; absolute host paths are removed. Run metadata excludes bulk source snapshots. Calculation response payloads conform to existing engine models.
 
-Historical results remain linked to the exact captured inputs and correction chain. Formula/configuration hashes identify the version used. Original source reports and generated snapshots remain local. The synchronous request may take several seconds on the current corpus. Persistent background execution remains Phase 3H-4.
+Historical results remain linked to the exact captured inputs and correction chain. Formula/configuration hashes identify the version used. Original source reports and generated snapshots remain local. The synchronous request may take several seconds on the current corpus.
 
 ## Verification
 
-Reviewed foundation committed locally as 7d471ce after 184 tests passed on its staged snapshot against isolated PostgreSQL 16.16. Phase 3H-3 real-corpus checks matched all 2,612 prepared fields and all 3,218 analytical rows against direct engines through authenticated paginated API results. See PROJECT_MEMORY.md for remaining limitations. Phase 3H-3 remains uncommitted.
+Reviewed foundation committed locally as 7d471ce after 184 tests passed on its staged snapshot against isolated PostgreSQL 16.16. Phase 3H-3 real-corpus checks matched all 2,612 prepared fields and all 3,218 analytical rows against direct engines through authenticated paginated API results. Phase 3H-3 was committed locally as `3e4e58dbf68004b764d9fb011736b91d7f2b50ad`.
+
+## Phase 3H-4 · Background processing
+
+All routes are under `/api/v1/jobs`. Existing workspace RBAC applies. Mutations require analyst/admin and CSRF; all authenticated roles may read.
+
+| Method and path | Purpose |
+|---|---|
+| POST / | Enqueue work; optional actor-scoped `idempotency_key` |
+| GET / | Paginated jobs, status and document filters |
+| GET /{job_id} | Status, progress, attempts, timestamps, error and result IDs |
+| POST /{job_id}/cancel | Cancel pending work or request cooperative running cancellation |
+| POST /{job_id}/retry | Reset failed work with three further attempts |
+| GET /{job_id}/result | Completed snapshot/document/run IDs; 409 until available |
+
+Submit `{"job_type":"pipeline","document_id":"<uploaded UUID>"}` to extract and analyze the document's company. Omit the document and supply analysis options in `payload_json` to analyze imported data. `extract` requires a document and returns its snapshot. `prepare`, `validate` and `peer_compare` run the same complete analytical pipeline. The payload accepts the analysis request parameters, `ocr` and optional `workbook_context` (sheet, scope, currency, evidence). The job idempotency key belongs on the outer request. Reusing it with a different payload returns 409.
+
+`completed` is the successful terminal state retained for API compatibility. Progress records completed stages (0, 10, 50, 60, 100); cancellation of running work is acknowledged at a safe boundary. Analysis results are retrieved using the analysis-run endpoints. Workers reuse an existing immutable extraction snapshot, including reviewed reference context. New documents without reviewed context may produce provisional or unavailable values. Worker exports remain in ignored `data/worker/` and original filenames are retained even when uploads use content-addressed storage.
+
+Start the worker after migration with `rtk uv run --locked python -m backend.app.worker`. Run alongside the existing API process. See [database commands](DATABASE_SCHEMA.md).
+
+Verification on isolated PostgreSQL 16 matched 2,612 prepared fields and 3,218 analytical results through the background pipeline. A separate fresh real PDF upload matched 274 direct extraction observations and 140 prepared fields, generating 189 analytical results. The final regression suite passed all 199 tests (one existing upstream warning). These are parity results, and the original extraction accuracy limitations continue to apply.

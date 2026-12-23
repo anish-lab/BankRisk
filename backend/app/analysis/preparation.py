@@ -108,9 +108,8 @@ def check_reference(row, refs):
 def evidence_for(row, document, export_path, export_hash, primary, refs, flags):
     issues = list(row.get("issues", ()))
     source = SOURCE.validate_python(row["source"])
-    if (
-        row["sha256"] != document["sha256"]
-        or row["filename"] != Path(document["path"]).name
+    if row["sha256"] != document["sha256"] or row["filename"] != document.get(
+        "document_name", Path(document["path"]).name
     ):
         issues.append("document_identity_mismatch")
     if source.document_name != row["filename"] or (

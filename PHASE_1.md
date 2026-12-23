@@ -1,8 +1,12 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3G
+## Current status · Milestone 3, Stage 3H-4
 
-Stage 3G implemented peer comparison and analytical benchmarking across 21 metrics with exact R-7 quantiles, tie-aware mid-rank percentiles, competition ranking, strict scope/currency/period/standard isolation and transparent excluded-peer reporting. Strict `IND AS`-only FY2025 run isolated Wipro cleanly; opt-in FY2025/FY2026 runs produced provisional multi-peer benchmarks (`6/6` independent statistical checks matched). All `170` tests and Ruff checks passed. See [peer benchmarking report](docs/analysis/PEERS.md). Stage 3H awaits separate approval.
+Stage 3H-3 integrated PostgreSQL persistence and authenticated financial analysis APIs; the approved local commit is `3e4e58d`. Stage 3H-4 adds persistent background processing from document upload to extraction and analysis using migration `0003`, leased job claims, bounded retries, safe cancellation and atomic analysis completion. Isolated PostgreSQL verification matched 2,612 prepared fields and 3,218 analytical results. A separate real Infosys FY2025 upload matched direct extraction and preparation. All 199 tests passed (one existing dependency deprecation warning), with Ruff, dependency lock and migration checks passing. See [worker API](docs/dashboard/API.md) and [database commands](docs/dashboard/DATABASE_SCHEMA.md). Stage 3H-4 remains uncommitted pending review.
+
+## Stage 3G baseline
+
+Stage 3G implemented peer comparison and analytical benchmarking across 21 metrics with exact R-7 quantiles, tie-aware mid-rank percentiles, competition ranking, strict scope/currency/period/standard isolation and transparent excluded-peer reporting. Strict `IND AS`-only FY2025 run isolated Wipro cleanly; opt-in FY2025/FY2026 runs produced provisional multi-peer benchmarks (`6/6` independent statistical checks matched). All `170` tests and Ruff checks passed. See [peer benchmarking report](docs/analysis/PEERS.md).
 
 ## Stage 3F baseline
 

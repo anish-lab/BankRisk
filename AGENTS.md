@@ -1,6 +1,6 @@
 # BankRisk contributor instructions
 
-Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Phase 3H-3 (Financial Engine Integration) is the last authorized implementation stage. Await review and explicit approval for Phase 3H-4, committing Phase 3H-3, and any Git publication. Codex owns final React frontend development.
+Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Phase 3H-4 (Persistent Processing Worker) is the last authorized implementation stage. Phase 3H-3 was approved for local commit. Await review and explicit approval for Phase 3H-5, committing Phase 3H-4, and any Git publication. Codex owns final React frontend development.
 
 Keep reference transcriptions independent of extraction. Report accuracy, coverage, overall correct rate and false acceptance together. Keep previews and flags local. Preserve original PDFs and do not hardcode their labels, numbers or pages into company-specific logic.
 

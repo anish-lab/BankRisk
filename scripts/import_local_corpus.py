@@ -88,7 +88,7 @@ def import_export_file(
         session,
         company_id=company.id,
         sha256=sha256,
-        filename=doc_path.name,
+        filename=data.get("document_name", doc_path.name),
         fmt=fmt,
         storage_path=str(doc_path),
         size_bytes=doc_path.stat().st_size,
@@ -96,6 +96,8 @@ def import_export_file(
     counts["documents_created" if d_created else "documents_skipped"] += 1
     if doc.company_id != company.id:
         raise ValueError("Document already belongs to a different company")
+    if "document_name" in data and doc.filename != data["document_name"]:
+        raise ValueError("Extraction document filename mismatch")
     # Serialize snapshot registration for this document.
     session.scalar(select(Document).where(Document.id == doc.id).with_for_update())
     flag_path = export_path.with_name("flags.txt")

@@ -11,16 +11,8 @@ import pymupdf
 from backend.app.extraction import extract, review_group
 
 
-def export(path, company=None, ocr=False, workbook_context=None):
-    path = Path(path)
-    result = extract(path, company, ocr, workbook_context=workbook_context)
-    out = Path("data/processed") / path.parent.name / path.stem / result["sha256"][:16]
-    out.mkdir(parents=True, exist_ok=True)
-    rows = result["observations"]
-    flags = out / "flags.txt"
-    flags.touch(exist_ok=True)
-    marked = set(flags.read_text().split())
-    for r in rows:
+def annotate_rows(result, path, marked=()):
+    for r in result["observations"]:
         identity = [
             r["source"],
             r.get("word_label", r["label"]),
@@ -35,6 +27,18 @@ def export(path, company=None, ocr=False, workbook_context=None):
         r["link"] = path.resolve().as_uri() + (
             f"#page={r['page']}" if r["page"] else ""
         )
+
+
+def export(path, company=None, ocr=False, workbook_context=None):
+    path = Path(path)
+    result = extract(path, company, ocr, workbook_context=workbook_context)
+    out = Path("data/processed") / path.parent.name / path.stem / result["sha256"][:16]
+    out.mkdir(parents=True, exist_ok=True)
+    rows = result["observations"]
+    flags = out / "flags.txt"
+    flags.touch(exist_ok=True)
+    marked = set(flags.read_text().split())
+    annotate_rows(result, path, marked)
     (out / "statements.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf8"
     )
