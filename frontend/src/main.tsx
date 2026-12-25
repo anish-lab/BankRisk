@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import { all, ApiError, request } from './api';
 import type {
-  Basis,
   Company,
   Field,
   Ratio,

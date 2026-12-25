@@ -1,6 +1,6 @@
 # BankRisk contributor instructions
 
-Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Phase 3H-5 was approved and committed locally. Phase 3H-6 covers the approved design system and research frontend. Await explicit approval for a Phase 3H-6 commit, Git publication or Phase 3I. Codex owns React frontend development.
+Read PROJECT_MEMORY.md, PHASE_1.md and the relevant source before editing. Phase 3I end-to-end verification is approved and committed locally. Await explicit approval for Git publication or subsequent phases. Codex owns React frontend development.
 
 Keep reference transcriptions independent of extraction. Report accuracy, coverage, overall correct rate and false acceptance together. Keep previews and flags local. Preserve original PDFs and do not hardcode their labels, numbers or pages into company-specific logic.
 

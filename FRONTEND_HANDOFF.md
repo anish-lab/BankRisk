@@ -74,6 +74,20 @@ $admin.GetNetworkCredential().Password
 
 This account is for local development. User sessions expire and should be renewed at sign-in after API restart when a persistent JWT secret has not been configured.
 
+For an empty, trusted development database, provision the first administrator through the existing local registration API before starting the demo. Use a strong password and store the credential under the current Windows user:
+
+```powershell
+$admin = Get-Credential -Message 'BankRisk local administrator email and password'
+$body = @{ email = $admin.UserName; password = $admin.GetNetworkCredential().Password } | ConvertTo-Json -Compress
+try {
+    $identity = Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/auth/register' -Method Post -ContentType 'application/json' -Body $body
+    if ($identity.role -ne 'admin') { throw 'This database already has an administrator.' }
+    $admin | Export-Clixml -LiteralPath data/runtime/local-admin.clixml
+} finally { Remove-Variable body }
+```
+
+For an already provisioned workspace, use an existing authorized account. Production first-admin provisioning is out of band.
+
 ### Optional local demo session
 
 With the local development API running and port 5173 free, explicitly start the demo from the repository root:

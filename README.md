@@ -35,7 +35,28 @@ uv creates .venv from pyproject.toml and uv.lock. The local synthetic tests need
 
 For the PostgreSQL-backed API and worker, follow the [backup, migration, import and startup commands](docs/dashboard/DATABASE_SCHEMA.md) and [job API guide](docs/dashboard/API.md).
 
-For the upcoming React dashboard, see [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md), including local startup and authentication instructions.
+The React workspace supports company coverage and saved runs, financial statements and ratios, working capital and cash flow, trends, accounting validation, risk and data quality, peer benchmarking, and report processing. Once PostgreSQL is migrated and the API and worker are running, start the frontend from the repository root:
+
+```powershell
+rtk proxy npm --prefix frontend ci
+rtk proxy npm --prefix frontend run dev
+```
+
+Open [BankRisk](http://localhost:5173). The [frontend handoff](FRONTEND_HANDOFF.md) covers local sign-in and the optional read-only demo. Analytical workflows require authorized local reports or an imported corpus. Reports, credentials, database backups and generated outputs are stored under ignored local paths.
+
+### Verification
+
+```powershell
+rtk proxy npm --prefix frontend test
+rtk proxy npm --prefix frontend run lint
+rtk proxy npm --prefix frontend run build
+rtk uv run --locked ruff check .
+rtk uv lock --check
+```
+
+Use a separate PostgreSQL database for the full backend tests and real-corpus checks. With `TEST_DATABASE_URL` set to a fresh disposable database, `rtk uv run --locked python -m scripts.verify_analysis_corpus --worker` checks prepared inputs and analytical outputs against the direct engines. Use a **different** empty database named `bankrisk_3i_live_*` to run `rtk uv run --locked python -m scripts.verify_job_lifecycle data/raw/Infosys/FY2025.pdf` with an authorized local PDF. The lifecycle verifier starts its own API and worker, checks upload, deduplication, permission enforcement and job transitions, and records logs under ignored `data/phase3i/`.
+
+Corpus parity measures agreement with the direct financial engines. Fresh uploads can have unavailable or provisional results without reviewed source context, and small peer cohorts restrict benchmarking. Evidence exposes source metadata and calculations. Forecasting, valuation, corporate lending, deal structuring, portfolio analysis and embedded source documents are future scope.
 
 ## Guide
 

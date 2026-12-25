@@ -1,8 +1,8 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3H-6
+## Current status · Milestone 3, Stage 3I
 
-Phase 3H-5 was approved and committed locally as `225763c` after 199 regression tests passed. Phase 3H-6 completes the [company research workspace](frontend/DESIGN_SYSTEM.md) using the live API and worker. Six frontend tests, TypeScript and the production build passed. Chrome verified analyst research at 1440×900 and 1280×800, read-only demo access, and an authorized report upload-to-analysis workflow. The Phase 3H-6 commit and Phase 3I await approval.
+Phase 3H-6 completed the [company research workspace](frontend/DESIGN_SYSTEM.md) and was approved and committed locally as `40e1b4a`. Phase 3I verified the running application, isolated job lifecycle and real-corpus engine parity. The final gate passed all 199 backend and six frontend tests, frontend lint, TypeScript, production build, Ruff, dependency locks and migration verification. Phase 3I was approved and committed locally. Publication and subsequent phases await approval.
 
 ## Stage 3H-4 baseline
 

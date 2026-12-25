@@ -17,7 +17,8 @@
 | Phase 1, M3H-3 | Stage 3A–3G PostgreSQL engine integration and analytical REST APIs | Approved, committed locally |
 | Phase 1, M3H-4 | Persistent worker execution | Approved, committed locally |
 | Phase 1, M3H-5 | Frontend readiness and live API/worker integration | Approved, committed locally |
-| Phase 1, M3H-6 | Design system, company research, document processing and workspace | Implemented and live-verified, awaiting approval |
+| Phase 1, M3H-6 | Design system, company research, document processing and workspace | Approved, committed locally |
+| Phase 1, M3I | End-to-end verification, real-corpus parity and developer readiness | Approved, committed locally |
 | Phase 1, M4–M7 | React/TypeScript frontend (Codex ownership) and end-to-end integration | Frontend scope covered in M3H-6 |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |
