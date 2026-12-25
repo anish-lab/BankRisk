@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 5 · Block A deal structuring
+
+- Started `feature/intelligent-financial-advisory` at published Phase 4 checkpoint `845c1839ad62a469c41531979cfdba8049d21885`. Added `backend/app/analysis/deal_structuring.py` and `docs/analysis/DEAL_STRUCTURING.md`. The exact indexed grid caps evaluations at 1,000. Only fully feasible candidates enter the five-objective Pareto frontier. Hard checks, input gaps, ordinal ties, duplicate vectors and truncation are explicit.
+- Reused contractual schedules, scenario affordability, collateral ECL and direct bank profitability. The opt-in affordability cash overlay carries net proceeds and cumulative proposed service into each annual closing cash without altering existing Phase 4 behavior. Requires a facility-excluding baseline, aligned dates and debt/lease inputs. Stub-year bank economics remain indicative.
+- Independent synthetic six-deal grid found two feasible alternatives. At 10% over two years, cost was 18, ECL 1.788 and economic profit 5.212 synthetic units. The one-year 10% facility failed DSCR. Benchmark tests also cover partial funding, policy headroom, collateral allocation, exact cash/debt overlay, adverse scenarios and deterministic truncation.
+- Private Wipro demonstration evaluated all 18 rate/tenure/structure combinations with zero feasible, six infeasible and 12 incomplete. Annualized RAROC ranged from 11.74% to 25.80% under the hypothetical economics. Actual debt and leases, PD, LGD, rating and collateral were kept unresolved. The private runner is Git-ignored. Block A remains local for review.
+- Verification on isolated PostgreSQL 16.16: 271 backend tests passed, zero failures or skips, with the existing Starlette/httpx deprecation warning. Finalization added a regression for independent borrower cash and lender tax, one-time fees, and debt reconciliation. Targeted loan and deal tests passed 20/20. Ruff and the 65-package dependency lock check passed. The frontend retains its previously verified 16-test baseline.
+
 ## Phase 4 · Block D4 final verification
 
 - Recovered from clean `feature/corporate-banking-credit-assessment` at `6f35cac`. The D3 frontend commit already included the compact header, version strip, results-first layout and declared amount-unit scaling.

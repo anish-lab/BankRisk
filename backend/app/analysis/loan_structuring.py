@@ -280,6 +280,7 @@ def assess_loan_affordability(
     max_debt_to_ebitda: Decimal = Decimal("3.50"),
     min_operating_cash: Decimal = ZERO,
     explicit_cfads: Mapping[date, Input] | None = None,
+    carry_forward_proposed_cash: bool = False,
 ) -> AffordabilityResult:
     """Evaluate combined existing + proposed loan affordability across scenarios."""
     if forecast_includes_proposed_debt:
@@ -301,6 +302,7 @@ def assess_loan_affordability(
         for sr in scenario_results:
             fc_years = sr.forecast.years
             fund_years = sr.funding.years
+            proposed_cash_delta = schedule.terms.principal - schedule.terms.upfront_fee
             for idx, (fy, fuy) in enumerate(zip(fc_years, fund_years, strict=True)):
                 loan_yr = (
                     schedule.annual_summary[idx]
@@ -362,17 +364,18 @@ def assess_loan_affordability(
                     else (ex_debt + prop_close) / ebitda_px
                 )
                 cash_pre = fy.balance_sheet["cash"]
-                # Net Year-1 loan proceeds (+principal - upfront_fee) only in Year 1; subsequent years service only.
-                proceeds = (
-                    schedule.terms.principal - schedule.terms.upfront_fee
-                    if idx == 0
-                    else ZERO
-                )
-                cash_after = (
-                    None
-                    if cash_pre is None
-                    else cash_pre + proceeds - (prop_p + prop_i + prop_f)
-                )
+                service = prop_p + prop_i + prop_f
+                if carry_forward_proposed_cash:
+                    # Each baseline closing cash is cumulative and excludes the proposed facility.
+                    proposed_cash_delta -= service
+                    cash_after = (
+                        None if cash_pre is None else cash_pre + proposed_cash_delta
+                    )
+                else:
+                    proceeds = proposed_cash_delta if idx == 0 else ZERO
+                    cash_after = (
+                        None if cash_pre is None else cash_pre + proceeds - service
+                    )
 
                 breaches: list[str] = []
                 if dscr is not None and dscr < min_dscr:
