@@ -8,7 +8,7 @@ from itertools import combinations
 from math import prod
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from backend.app.analysis.deal_structuring import (
     MAX_EVALUATIONS,
@@ -156,6 +156,15 @@ class LeverChange(Contract):
     original: str | Amount | None
     revised: str | Amount | None
     normalized_distance: Amount
+
+    @field_validator("original", "revised", mode="before")
+    @classmethod
+    def parse_numeric_lever(cls, value, info: ValidationInfo):
+        if info.data.get("lever") not in {"frequency", "structure"} and isinstance(
+            value, str
+        ):
+            return Decimal(value)
+        return value
 
 
 class Counterfactual(Contract):

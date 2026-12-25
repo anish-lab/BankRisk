@@ -1016,3 +1016,111 @@ def _forbid_credit_version_mutation(mapper, connection, target):
 @event.listens_for(CreditAssessmentRun, "before_delete")
 def _forbid_credit_run_mutation(mapper, connection, target):
     raise ValueError("CreditAssessmentRun rows are append-only and cannot be modified")
+
+
+class AdvisoryConfig(Base):
+    """Identity and reporting basis for all three advisory engines."""
+
+    __tablename__ = "advisory_configurations"
+    __table_args__ = (
+        CheckConstraint(
+            "advisory_type IN ('deal_structuring', 'counterfactual_credit', 'corporate_financing')",
+            name="valid_type",
+        ),
+        CheckConstraint("scope IN ('consolidated', 'standalone')", name="valid_scope"),
+        CheckConstraint("current_version >= 1", name="positive_current_version"),
+        UniqueConstraint("company_id", "advisory_type", "name", name="uq_advisory_config_name"),
+    )
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    company_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False)
+    advisory_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    scope: Mapped[str] = mapped_column(String(32), nullable=False)
+    standard: Mapped[str | None] = mapped_column(String(32))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_unit: Mapped[str] = mapped_column(String(64), nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class AdvisoryConfigVersion(Base):
+    """Immutable configuration with pinned upstream snapshot references."""
+
+    __tablename__ = "advisory_config_versions"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="positive_version"),
+        UniqueConstraint("config_id", "version", name="uq_advisory_config_version"),
+        UniqueConstraint("supersedes_id", name="uq_advisory_version_successor"),
+    )
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("advisory_configurations.id", ondelete="RESTRICT"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    supersedes_id: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("advisory_config_versions.id", ondelete="RESTRICT"))
+    config_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    analysis_run_id: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("analysis_runs.id", ondelete="RESTRICT"))
+    forecast_run_id: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("forecast_runs.id", ondelete="RESTRICT"))
+    credit_run_id: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("credit_assessment_runs.id", ondelete="RESTRICT"))
+    source_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    inputs_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    change_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    config: Mapped[AdvisoryConfig] = relationship()
+
+
+class AdvisoryRun(Base):
+    """Completed execution with an exact, ordered result envelope."""
+
+    __tablename__ = "advisory_runs"
+    __table_args__ = (
+        UniqueConstraint("config_version_id", "input_sha256", name="uq_advisory_run_inputs"),
+        CheckConstraint("evaluated BETWEEN 0 AND 1000", name="valid_evaluated"),
+        CheckConstraint(
+            "feasible >= 0 AND infeasible >= 0 AND incomplete >= 0 AND invalid >= 0 AND "
+            "evaluated = feasible + infeasible + incomplete + invalid",
+            name="valid_counts",
+        ),
+        Index("ix_advisory_runs_version_created", "config_version_id", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_version_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("advisory_config_versions.id", ondelete="RESTRICT"), nullable=False)
+    engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    input_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    result_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    total_search_space: Mapped[Decimal] = mapped_column(ExactDecimal(), nullable=False)
+    max_feasible_net_funding: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    evaluated: Mapped[int] = mapped_column(Integer, nullable=False)
+    feasible: Mapped[int] = mapped_column(Integer, nullable=False)
+    infeasible: Mapped[int] = mapped_column(Integer, nullable=False)
+    incomplete: Mapped[int] = mapped_column(Integer, nullable=False)
+    invalid: Mapped[int] = mapped_column(Integer, nullable=False)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    result_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    config_version: Mapped[AdvisoryConfigVersion] = relationship()
+
+
+class AdvisoryRunKey(Base):
+    """An acknowledged actor key is bound even when the run was reused."""
+
+    __tablename__ = "advisory_run_keys"
+    actor_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("advisory_runs.id", ondelete="RESTRICT"), nullable=False)
+
+    run: Mapped[AdvisoryRun] = relationship()
+
+
+@event.listens_for(AdvisoryConfigVersion, "before_update")
+@event.listens_for(AdvisoryConfigVersion, "before_delete")
+@event.listens_for(AdvisoryRun, "before_update")
+@event.listens_for(AdvisoryRun, "before_delete")
+@event.listens_for(AdvisoryRunKey, "before_update")
+@event.listens_for(AdvisoryRunKey, "before_delete")
+def _forbid_advisory_history_mutation(mapper, connection, target):
+    raise ValueError("Advisory history is append-only")

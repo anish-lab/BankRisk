@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 5 · Block D1 advisory persistence
+
+- Finalized Block C locally as `b82cfb7`. The mixed-fee check confirmed 120 gross proceeds, 115 net usable proceeds, and one origination cash receipt. Bank and bond benchmarks, equity dilution, issue adjustments, tax and residual-debt behavior were reviewed.
+- Migration `0006_financial_advisory` adds shared config headers, immutable versions and runs, and immutable actor-scoped idempotency keys. `advisory_repository.py` validates source context, pins forecast scenario references, stores canonical typed outputs, and exposes filtered history, candidate and alternative retrieval. Versions and runs retain SHA-256 lineage, audit events, and exact NUMERIC/JSON values. All mutations retain caller-owned transactions.
+- Synthetic deal structuring, successful 24-month counterfactual remediation and mixed financing all reloaded as their original typed results. Private Wipro parity held for 18 deal, 13 counterfactual and 27 financing evaluations, including 12, 8 and 3 incomplete results respectively. No feasible actual-company proposal was inferred and the local benchmark runner remains ignored.
+- PostgreSQL tests covered append-only row and truncate protection, competing version creation, concurrent duplicate inputs, cross-version key conflicts, atomic audit rollback, exact amounts and older credit-row preservation through migration round trips. D1 persistence was approved for local commit.
+- Final gate on isolated PostgreSQL 16.16: 303 backend tests passed, zero failures or skips, with the existing Starlette/httpx deprecation warning. Ruff, dependency lock and Alembic schema checks passed. The disposable migration and regression databases were removed, and development data and original reports were preserved.
+
 ## Phase 5 · Block C corporate financing advisor
 
 - Finalized Block B locally as `5b298f3`. Added the deterministic loan, bond, primary equity and mixed financing engine in `backend/app/analysis/corporate_financing.py`. Reuses contractual loan and bond schedules, Block A bank evaluation, shared borrower ratios, existing debt-servicing evidence and the WACC engine.
