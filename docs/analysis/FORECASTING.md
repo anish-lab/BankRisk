@@ -29,3 +29,41 @@ Calculations use a 60-digit Decimal context with half-even rounding on modeled m
 This simplified aggregate model holds non-modeled balances static. It has no independent lease, NCI allocation, other comprehensive income, foreign exchange, acquisition, deferred-tax, equity issuance, asset disposal or other noncash schedules. Consolidated net income flows into the modeled aggregate retained earnings schedule under that simplification. Derive and document manual opening amounts from authorized evidence before using the model. Review comparability and input quality before interpreting results.
 
 The hand-calculated synthetic benchmark and deficiency cases live in `tests/unit/test_forecast.py`. Run `rtk uv run --locked python -m scripts.forecast_eligibility` against the existing ignored Stage 3 corpus to inspect FY2025 opening inputs, existing computed historical metrics, suggestions and incomplete forecast states for each exact basis. The CLI does not write or import financial data.
+
+# Block B · Readiness, scenarios, sensitivity and financing
+
+Block B layers read-only analytical wrappers over the Block A linked forecast without modifying Block A formulas, historical observations or reconciliation checks.
+
+## Forecast readiness (`backend.app.analysis.forecast_readiness`)
+
+`readiness(history, model)` inspects the resolved `Forecast` alongside its `HistoricalInputs` and structurally verifies every null output cell against its upstream dependencies:
+
+- **Historical vs manual separation:** `historical_opening` holds source-backed opening observations; `opening_overrides` holds manual opening balance corrections (`source="manual"`); `annual_assumptions` maps each projected year to its resolved assumption provenance (`historical_suggestion` vs `manual`).
+- **Missing inputs and blocked dependencies:** `requirements` lists every missing `opening_balance` or `annual_assumption`, explains whether a historical suggestion is available (without suggesting non-existent suggestions), and enumerates every blocked statement, schedule and reconciliation path (`BlockedProjection`).
+- **Reconciliation gate:** `failed_reconciliations` separates arithmetic imbalances from missing-input gaps; `complete` is true only when every projected year has status `complete`.
+
+## Scenario analysis (`backend.app.analysis.forecast_scenarios`)
+
+- Supports `base`, `optimistic`, `pessimistic` and `custom` scenarios via `Scenario`, with independent annual assumption dicts and explicit `use_suggestions` opt-in.
+- `compare_scenarios` validates distinct names and a common horizon, reruns `forecast()` independently for each scenario, attaches `readiness()` and `funding_requirements()`, and projects comparable annual metrics (`revenue`, `operating_profit`, `net_income`, `operating_cash_flow`, `investing_cash_flow`, `financing_cash_flow`, `net_cash_movement`, `closing_cash`, `debt`, `funding_gap`, `incremental_funding`, `cumulative_funding`, `cfads_proxy`).
+- `illustrative_scenarios(base)` provides editable, explicitly labelled templates (±5 percentage points revenue growth, ±2 points pre-depreciation operating margin, ∓1 point interest rate on supplied base inputs only). Shifted values are clamped to valid domain bounds (`growth >= -1`, `margin <= 1`, `interest >= 0`) with any clamping disclosed in each input's `methodology`.
+
+## Sensitivity analysis (`backend.app.analysis.forecast_scenarios`)
+
+- `sensitivity(history, base, axes, outcome, ...)` supports one-variable sweeps and two-variable matrices across `revenue_growth`, `operating_margin_before_depreciation`, `interest_rate`, `capex_share`, `receivable_days`, `inventory_days` and `payable_days` (single year or all years).
+- Axes use exact integer-offset `Decimal` increments capped at 41 points per axis and 400 cells per matrix. Every cell reruns the full linked `forecast()` and `funding_requirements()` models.
+- Absolute change is `value - base_value`. Percentage change is `(value - base_value) / |base_value| × 100` to preserve directional sign when `base_value < 0`; zero denominators remain `null` with `percentage_unavailable_reason="Base outcome is zero"`. Invalid assumption values produce `status="invalid"`; missing outcomes produce `status="unavailable"`.
+- `rank_impacts(results)` ranks compatible single-variable tests (common outcome, period, baseline forecast and minimum cash floors) by maximum `|absolute_change|`, excluding unbalanced cells.
+
+## Financing requirements (`backend.app.analysis.forecast_scenarios`)
+
+- `funding_requirements(model, minimum_cash)` evaluates each projected year against a nonnegative exact `Decimal` operating cash floor (default `0`). No funding is ever injected back into the forecast statements.
+- `surplus_or_shortfall = closing_cash - minimum_cash`; `annual_gap = max(0, -surplus_or_shortfall)`.
+- `cumulative_funding` tracks the running high-water mark of `annual_gap`; `incremental_funding = max(0, annual_gap - prior_peak)`. Because prior external raises are not injected into subsequent unfunded projections, high-water tracking prevents double counting across multi-year shortfalls and recovery periods (assuming prior raises sit unremunerated in cash with no repayment/sweep and **excluding incremental financing costs** such as interest on raised funding or issuance fees).
+- `peak_requirement` is the horizon high-water mark (`null` if any year's cash is unknown). `first_shortfall` identifies the first fiscal year-end with `annual_gap > 0` (`shortfall_timing="unknown"` if an earlier year is null). No monthly cash runway is inferred from annual data.
+- `borrowing_treatment` distinguishes explicit `scheduled_net_borrowing` (any year `net_borrowing > 0`) from `no_positive_net_borrowing` and `unknown`.
+- `cfads_proxy = operating_cash_flow + interest + investing_cash_flow`. Because modeled taxes are computed on `pretax_profit = operating_profit - interest`, adding back `interest` does not remove the interest tax shield when `tax_rate > 0` and `pretax_profit > 0`. Neither `cfads_proxy` nor high-water funding requirements represents a validated lending decision, repayment capacity guarantee or credit approval.
+
+## Block B limits and verification
+
+All Block B calculations inherit Block A's 60-digit `Decimal` context, static non-modeled balance sheet residuals, and corpus eligibility gaps. Real-company readiness against FY2025 shows all eight bases remain incomplete without manual opening debt, retained earnings and modeling assumptions. Hand-calculated benchmarks and edge cases live in `tests/unit/test_forecast_scenarios.py`.

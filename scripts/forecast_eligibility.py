@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from backend.app.analysis.forecast import OPENING, forecast, historical_inputs
+from backend.app.analysis.forecast_readiness import readiness
 from backend.app.schemas.analysis import PreparedField
 
 
@@ -26,6 +27,7 @@ def report(root: Path, end: date):
     for basis in bases:
         inputs = historical_inputs(fields, basis, end)
         model = forecast(inputs, [{}, {}, {}], use_suggestions=True)
+        requirements = readiness(inputs, model)
         available_metrics = sorted(
             {
                 row["metric_code"]
@@ -44,6 +46,9 @@ def report(root: Path, end: date):
                 "historical_suggestions": sorted(inputs.suggestions),
                 "computed_historical_metrics": available_metrics,
                 "forecast_status": [year.status for year in model.years],
+                "readiness_requirements": [
+                    item.model_dump(mode="json") for item in requirements.requirements
+                ],
                 "first_year_available": {
                     section: sorted(
                         name
