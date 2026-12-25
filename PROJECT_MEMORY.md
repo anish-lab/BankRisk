@@ -1,5 +1,15 @@
 # BankRisk project memory
 
+## Phase 3 · Block C valuation
+
+- Finalized Block B on isolated PostgreSQL 16 (`212` non-PG + `4` live PG = **216 passed, 0 skipped**) and committed locally as `1be2126` (`feat: implement financial scenarios sensitivity and funding analysis`).
+- Added `backend/app/analysis/valuation.py`, `tests/unit/test_valuation.py` (8 independent benchmark/edge-case tests), and `docs/analysis/VALUATION.md`:
+  - **DCF**: exact `Decimal` WACC (`equity_weight + debt_weight == 1`), FCFF (`EBIT*(1-t) + dep - capex - ΔNWC`, flagging negative-EBIT tax shield), year-end discounting, perpetual-growth (`WACC > g` enforced) and exit-multiple (`ebitda_proxy`/`ebit`/`revenue` with implied `g`) terminal values, EV, strict 6-item equity bridge (operating vs excess cash explicit, no silent zeros), optional per-share valuation, and economic/negative-value flags.
+  - **Comparables**: `ev_to_ebitda_proxy` (proxy), `ev_to_revenue`, `price_to_earnings`, `price_to_book` reusing `peers._quantile` and `peers._standard_compatible`, requiring sourced `MarketSnapshot` with valuation date, strict scope/currency/standard/period/valuation-date gating, target exclusion and per-multiple denominator checks.
+  - **Sensitivity & readiness**: WACC × terminal-growth matrix (`<=41` points/axis, `<=400` cells) capturing invalid `WACC <= g` cells; `valuation_readiness` wrapping Block B `readiness()` with provenance counts and per-methodology `supported`/`provisional`/`blocked` status.
+- Real-corpus FY2025 valuation readiness (`data/analysis`, 8 bases across 4 companies): **all 8 bases blocked on 8/8 methodologies** (no complete forecast, no sourced market snapshots, no equity-bridge/WACC inputs; missing forecast inputs 36–45 per basis).
+- Verification: full isolated PostgreSQL 16 suite passed **`224 passed, 0 skipped, 1 warning in 17.60s`** (existing Starlette/httpx warning). Ruff passed cleanly on `backend/app/analysis/valuation.py` and `tests/unit/test_valuation.py`; `uv lock --check` passed (65 packages). Committed locally for D1 progression.
+
 ## Phase 3 · Block B readiness, scenarios, sensitivity and financing
 
 - Handover confirmed Block A was already committed locally at `0c83f06` (`feat: implement linked three-statement financial forecasting`) on `feature/financial-forecasting-valuation` with partial uncommitted Block B files (`forecast_readiness.py`, `forecast_scenarios.py`, `test_forecast_scenarios.py`, `scripts/forecast_eligibility.py`). Preserved all work; no Block A commit needed.
