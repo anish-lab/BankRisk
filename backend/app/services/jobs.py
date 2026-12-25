@@ -16,6 +16,7 @@ from backend.app.db.models import Document, ExtractionSnapshot, ProcessingJob, U
 from backend.app.extraction import extract
 from backend.app.schemas.jobs import JobOptions
 from backend.app.services.analysis import run_analysis
+from backend.app.services.credit_assessment import execute_credit_assessment_job
 from backend.app.services.forecast_valuation import (
     execute_forecast_job,
     execute_valuation_job,
@@ -283,7 +284,7 @@ class Worker:
             ):
                 raise ValueError("Actor no longer authorized")
             raw_payload = job.payload_json or {}
-            if job.job_type in ("forecast_run", "valuation_run"):
+            if job.job_type in ("forecast_run", "valuation_run", "credit_assessment_run"):
                 actor_id, job_type = actor.id, job.job_type
                 job.progress = 15
                 fv_mode = True
@@ -356,14 +357,25 @@ class Worker:
     def _execute_fv(self, claim, actor_id, job_type, raw_payload):
         def finalize_fv(db, entity):
             job = owned_job(db, claim)
-            key = (
-                "forecast_run_id" if job_type == "forecast_run" else "valuation_run_id"
-            )
+            key = {
+                "forecast_run": "forecast_run_id",
+                "valuation_run": "valuation_run_id",
+                "credit_assessment_run": "credit_assessment_run_id",
+            }[job_type]
             _complete(job, {key: str(entity.id)}, database_now(db))
 
         with self.factory() as db:
             if job_type == "forecast_run":
                 execute_forecast_job(
+                    db,
+                    config_id=UUID(raw_payload["config_id"]),
+                    request_data=raw_payload["request"],
+                    actor_id=actor_id,
+                    idempotency_key=f"worker:{claim.job_id}",
+                    before_commit=finalize_fv,
+                )
+            elif job_type == "credit_assessment_run":
+                execute_credit_assessment_job(
                     db,
                     config_id=UUID(raw_payload["config_id"]),
                     request_data=raw_payload["request"],

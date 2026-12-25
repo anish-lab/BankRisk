@@ -1,6 +1,16 @@
 # BankRisk project memory
 
-## Phase 4 · Block D1 credit & pricing persistence (uncommitted)
+## Phase 4 · Block D2 corporate banking API & worker integration (uncommitted)
+
+- Committed D1 locally as `acc6f16` (`feat: persist versioned corporate banking assessments`; **253 passed, 0 skipped**).
+- Added `backend/app/schemas/credit_api.py` (strict Pydantic contracts, `ExactDecimalStr`, provenance tags `sourced_contractual`/`hypothetical_assumption`/`user_supplied`), `backend/app/services/credit_assessment.py` (orchestrating Blocks A–C + D1 persistence without duplicating formulas or holding DB locks during compute), `backend/app/api/v1/credit_assessments.py` (registered in `api/v1/__init__.py`), and `credit_assessment_run_id` on `JobResult` in `backend/app/schemas/api.py`. Extended `backend/app/services/jobs.py` with `"credit_assessment_run"` reusing lease fencing, cancellation, bounded retry, and atomic completion. No schema migrations or new dependencies.
+- Routes under `/api/v1/credit-assessments/`: `POST/GET /configs`, `GET /configs/{id}`, `POST /configs/{id}/versions`, `GET /configs/{id}/readiness`, `POST /configs/{id}/runs` (`202` pinning `target_version` in job payload), `GET /runs`, `GET /runs/{id}`, and `GET /runs/{id}/sections/{section}` (`creditworthiness`, `debt-capacity`, `loan-schedule`, `affordability`, `credit-risk`, `pricing`, `sensitivity`, `recommendation`, `evidence`). Reuses `/api/v1/jobs/{id}` status, cancel, and retry endpoints.
+- Added `tests/unit/test_credit_api.py` (OpenAPI, CSRF, viewer RBAC, company/currency/scope/standard mismatch rejection, idempotency & `409` conflict, version immutability, missing-input preservation, live PG16 pending/running cancellation & failed-job retry, private path sanitization, and local Wipro D1 hypothetical parity against finalized Block C) and `docs/dashboard/CREDIT_ASSESSMENT_HANDOFF.md`.
+- Verification on isolated PostgreSQL 16 (`bankrisk_p4d2_verify`, dropped after run): `alembic upgrade head` & `alembic check` (`No new upgrade operations detected.`); full pytest **`256 passed, 0 skipped, 1 warning in 99.19s`** (existing Starlette/httpx warning); Ruff (`All checks passed!`) across all 7 D2 Python files; `uv lock --check` (`Resolved 65 packages in 4ms`).
+- Bug fixes caught during testing: aligned `BorrowingCapacityInput` adverse field names (`adverse_cfads`/`adverse_ebitda`/`adverse_ebit`/`adverse_closing_cash`), removed redundant `evaluate_loan_profitability` call, and pinned `target_version` inside queued job payloads so revisions cannot mutate queued runs.
+- Scope limits: no frontend UI, credit memo generation, deal optimization, portfolio risk, external AI, or live market data; left **uncommitted** for review.
+
+## Phase 4 · Block D1 credit & pricing persistence
 
 - Finalized Block C (`average_allocated_capital`, conservative upper-bracket solver endpoint rounding, subannual quarterly RAROC test) and committed locally as `e796463` (`feat: implement risk-adjusted loan pricing and credit recommendations`; **249 effective passing, 0 skipped**).
 - Added Alembic migration `0005_credit_assessment` (`down_revision = "0004_forecast_valuation"`), 3 ORM models in `backend/app/db/models.py` (`CreditConfig`, `CreditConfigVersion`, `CreditAssessmentRun`), repository module `backend/app/db/credit_repository.py` (`CREDIT_ENGINE_VERSION = "phase4-abc-v1"`), and tests `tests/unit/test_credit_persistence.py`. Updated `docs/dashboard/DATABASE_SCHEMA.md` and `ROADMAP.md`.
