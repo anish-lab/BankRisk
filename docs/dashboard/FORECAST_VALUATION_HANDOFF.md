@@ -44,6 +44,10 @@ All endpoints live under `/api/v1`, use existing HTTP-only JWT cookie auth + `X-
 
 ## Known limitations
 
-- No live market-data feed, lending decision engine, or frontend UI components yet.
+- No live market-data feed, lending decision engine, or external AI integrations.
 - Comparable valuation requires explicitly supplied sourced market snapshots with matching valuation dates.
 - Worker execution requires PostgreSQL in production (`python -m backend.app.worker`).
+- Verified end-to-end (Block D5): **`232` backend tests passed, `10` frontend tests passed, `0` skipped**, `alembic check`, Ruff, `uv lock --check`, live Wipro reference-case interactive workflow & viewer read-only checks.
+- Top-bar `"No completed runs"` appears whenever no historical `AnalysisRun` exists (expected in standalone forecast-only seeds); modeling runs live under the Modeling tab selector.
+- Provisional Ind AS 116 lease accounting, `cfads_proxy` tax-shield/non-lending caveats, and illustrative (non-market-calibrated) valuation disclosures apply. Equity, per-share and real-company comparable valuations remain unavailable without sourced bridge/market snapshots. Custom-scenario creation beyond base/optimistic/pessimistic was verified in API/unit tests, not browser UI.
+- **Deferred UI polish:** duplicate top-bar dropdown caret, compact modeling headers, percentage-friendly assumption inputs, structured comparable market-data form entry, and improved valuation result visibility.

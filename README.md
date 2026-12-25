@@ -82,6 +82,19 @@ Use an XLSX path for workbooks. Where scope and currency are omitted from a bala
 
 Open preview.md in the printed output directory. Inspect the original page and table. To flag a row, put its ID on a separate line in flags.txt and rerun extraction. Its raw text remains available in review_required.csv and its amount becomes null. statements.json includes page warnings. See [results](docs/extraction/BENCHMARK_RESULTS.md) and [limitations](docs/extraction/KNOWN_LIMITATIONS.md).
 
-## Financial modeling & valuation (Phase 3 Blocks A–D4)
+## Financial modeling & valuation (Phase 3 Blocks A–D5)
 
-Linked three-statement forecasting, scenario/sensitivity/funding analysis, DCF & comparable valuation, immutable PostgreSQL persistence (`0004_forecast_valuation`), FastAPI/worker integration (`/api/v1/forecasts/*`, `/api/v1/valuations/*`), and the React **Modeling** workspace tab are available on `feature/financial-forecasting-valuation`. See [FORECASTING.md](docs/analysis/FORECASTING.md), [VALUATION.md](docs/analysis/VALUATION.md) and [FORECAST_VALUATION_HANDOFF.md](docs/dashboard/FORECAST_VALUATION_HANDOFF.md).
+Linked three-statement forecasting, scenario/sensitivity/funding analysis, DCF & comparable valuation, immutable PostgreSQL persistence (`0004_forecast_valuation`), FastAPI/worker integration (`/api/v1/forecasts/*`, `/api/v1/valuations/*`), and the React **Modeling** workspace tab are verified end-to-end on `feature/financial-forecasting-valuation` (`232` backend tests, `10` frontend tests).
+
+```powershell
+# Migrate, start API, worker and frontend
+uv run --locked alembic upgrade head
+uv run --locked uvicorn backend.app.main:create_app --factory --host localhost --port 8000
+uv run --locked python -m backend.app.worker
+# In frontend/: npm run dev (set VITE_API_URL if using a non-default API port)
+
+# Reproduce local reference forecast (ignored local config)
+uv run --locked python -m scripts.run_reference_case --config data/analysis/d1/wipro_indas_fy2025_reference.json --output data/analysis/d1/wipro_indas_fy2025_output.json
+```
+
+See [FORECASTING.md](docs/analysis/FORECASTING.md), [VALUATION.md](docs/analysis/VALUATION.md) and [FORECAST_VALUATION_HANDOFF.md](docs/dashboard/FORECAST_VALUATION_HANDOFF.md).

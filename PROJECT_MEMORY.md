@@ -1,5 +1,25 @@
 # BankRisk project memory
 
+## Phase 3 · Block D5 end-to-end verification (uncommitted)
+
+- Finalized and committed D4 locally as `568f787` (`feat: build interactive financial forecasting and valuation workspace`).
+- **Final quality gate (isolated PostgreSQL 16 `bankrisk_d5_gate`)**:
+  - Backend pytest: **`232 passed, 0 skipped, 1 warning in 28.56s`** (exact inventory: 224 Block C + 1 D1 + 3 D2 + 3 D3 + 1 D3 live worker; existing Starlette/httpx warning).
+  - Alembic `upgrade → downgrade → upgrade` & `alembic check`: **`No new upgrade operations detected.`**
+  - Ruff (all 21 Block A–D5 Python files): **`All checks passed!`**
+  - `uv lock --check`: **Resolved 65 packages in 2ms**.
+  - Frontend: `npm run lint` (**0 errors**), `npm test` (**10/10 passed**), `npm run build` (**569ms**; demo bridge excluded from `dist/`).
+  - Git hygiene: **0** private reports, `.env`, dumps, or PNGs tracked.
+- **Live E2E interactive browser verification (`bankrisk_d5_live`, API `:8001`, worker, Vite `:5174`, Wipro Consolidated Ind AS FY2025)**:
+  - Exact pre-rounding engine-to-DB parity confirmed (`D5_DB_PARITY_OK`).
+  - Verified readable `-0.007485` display with exact 50-digit `title` tooltip and capitalized `EV`/`EBITDA`/`DCF`/`WACC`/`FCFF`/`CFADS`/`DSO`/`DIO`/`DPO` labels.
+  - Executed interactive `Save new version` (`v2`, margin `0.21`), immutable `v1` inspection (`GET readiness?version=1`), live background worker `Run forecast & sensitivity` (`Completed 100%`), and live `Run illustrative DCF` (`v1 EV 1,66,606.1 Cr` → `v2 EV 1,73,504.5 Cr`, `81.9%` TV warning, `Equity value`/`Per share` = `Unavailable`, 5×4 heatmap `1,12,220–2,90,883 Cr`, all 7 reconciliations `0.00`, zero console errors).
+  - Verified `1280×800` responsive layout (zero overflow) and viewer read-only mode (all mutation buttons & inputs disabled). Screenshots saved to ignored `data/frontend-review/d5-*.png`.
+  - **Top-bar `"No completed runs"` note**: expected in isolated `bankrisk_d5_live` seed because no historical `AnalysisRun` row was seeded (`main.tsx` queries `/api/v1/analysis-runs?status=completed`), not a context-sync defect.
+  - **Deferred UI polish**: duplicate top-bar dropdown caret in Chromium webview; compact modeling headers; percentage-friendly financial assumption inputs; structured comparable market-data entry (beyond JSON); improved valuation result visibility.
+  - **Explicitly noted scope/limitations**: provisional Ind AS 116 lease accounting (`ROU` depreciation & lease-principal cash outflows unscheduled); `cfads_proxy` retains interest tax shield when `tax > 0` and excludes incremental funding/issuance costs; illustrative DCF is non-market-calibrated; equity value, per-share value and real-company comparable valuations remain unavailable; custom-scenario workflows beyond base/optimistic/pessimistic were verified in API/unit tests rather than browser UI.
+  - Verified **`232` backend tests passed, `10` frontend tests passed, `0` skipped** (live Wipro reference-case verified). No lending, live market data, AI calls, or Phase 4 work.
+
 ## Phase 3 · Block D4 Financial Modeling Workspace
 
 - Finalized D3 on isolated PostgreSQL 16 (**`231 passed, 0 skipped, 1 warning in 32.53s`**; plus live PG worker lifecycle test covering success, failure + retry, running cancellation with zero partial publish, and `forecast_run_id`/`valuation_run_id` responses: **`3/3 passed`**) and committed locally as `48da57c` (`feat: integrate forecasting and valuation services with API and workers`).
