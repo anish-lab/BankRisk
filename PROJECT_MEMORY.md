@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 3 · Block A forecasting
+
+- Started branch `feature/financial-forecasting-valuation` from the clean published checkpoint `36137d9`. Block A adds a standalone Python/Decimal model with annual traced assumptions, opt-in historical suggestions, manual overrides, linked statements and four supporting schedules. Projections propagate nulls, report exact reconciliation differences and expose negative pre-funding cash. Historical opening components determine carried balances without a closing balancing entry. No API, UI, scenario or valuation work.
+- FY2025 eligibility read the existing prepared fields and checked basis-matched Stage 3C/3D results without writing reports. Eight bases across four companies were checked. Eligible opening inputs out of 11 were HCLTech 7 consolidated/7 standalone, Infosys 7/6, TCS 5/2, and Wipro 6 consolidated IFRS/8 consolidated Ind AS. Infosys had provisional receivable-days suggestions in both scopes; Wipro Ind AS supported a revenue-growth suggestion. All eight forecasts remained incomplete without manual inputs. Opening modeled debt and separately supported retained earnings require explicit input on every basis.
+- The hand-computed synthetic benchmark covers five annual rows and is also checked as a three-year run. Complete forecasts reconcile exactly; additional tests cover a deliberate opening imbalance, missing data, negative earnings, unfunded cash, Decimal reproducibility and historical suggestion provenance/override precedence. See [forecasting methodology](docs/analysis/FORECASTING.md).
+- With suggestions enabled and no manual assumptions, Wipro consolidated Ind AS produced a revenue-only projection. All eight bases carried observed opening cash; none produced closing cash or a complete statement. Full verification on isolated PostgreSQL passed **205 backend tests** (199 baseline plus six forecast cases, one existing Starlette warning). All **six frontend tests** and Ruff passed. Block A remains uncommitted pending review.
+
 ## Phase 3I · End-to-end verification complete
 
 Phase 3I was approved for local commit as `test: complete end-to-end financial application verification`. The verified implementation was reused. Git publication awaits explicit approval.

@@ -21,7 +21,7 @@
 | Phase 1, M3I | End-to-end verification, real-corpus parity and developer readiness | Approved, committed locally |
 | Phase 1, M4–M7 | React/TypeScript frontend (Codex ownership) and end-to-end integration | Frontend scope covered in M3H-6 |
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
-| Phase 2 | Forecasting, valuation, credit assessment and deal analysis | Outside current scope |
-| Phase 3 | Portfolio and stress analysis | Outside current scope |
+| Phase 3, Block A | Forecast assumptions and linked three-statement Python model | Implemented locally, awaiting review |
+| Future blocks | Scenarios, valuation, credit assessment, deal analysis, portfolio and stress analysis | Outside Block A |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
