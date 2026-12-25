@@ -399,3 +399,80 @@ def test_readiness_distinguishes_suggestion_availability(case):
     req = report.requirements[0]
     assert req.kind == "annual_assumption" and req.name == "revenue_growth"
     assert "historical suggestion" not in req.reason.lower()
+
+
+def test_illustrative_scenarios_shift_historical_suggestions_and_preserve_manual_precedence(
+    case,
+):
+    from backend.app.schemas.analysis import Evidence, FieldKey, PreparedField
+    from backend.app.schemas.catalog import StatementType
+
+    history, opening, base = case
+    fake_field = PreparedField(
+        key=FieldKey(
+            basis=history.basis,
+            statement=StatementType.INCOME,
+            code="revenue_operations",
+            start=date(2024, 4, 1),
+            end=date(2025, 3, 31),
+        ),
+        status="provisional",
+        value=Decimal(100),
+        selected_id="doc:obs1",
+        evidence=(
+            Evidence(
+                observation_id="doc:obs1",
+                document_sha256="a" * 64,
+                document_path="synthetic.pdf",
+                export_sha256="b" * 64,
+                export_path="synthetic.json",
+                source={"format": "pdf", "document_name": "synthetic.pdf", "page": 1},
+                original_label="Revenue",
+                raw_text="100",
+                reported_value=Decimal(100),
+                normalized_value=Decimal(100),
+                unit="units",
+                extraction_status="unreviewed",
+                origin="extracted",
+                source_check="not_checked",
+            ),
+        ),
+    )
+    suggested_growth = Input(
+        value=Decimal("0.02"),
+        source="historical_suggestion",
+        status="provisional",
+        methodology="Synthetic historical growth",
+        evidence=(fake_field,),
+    )
+    hist_with_sug = history.model_copy(
+        update={"suggestions": {"revenue_growth": suggested_growth}}
+    )
+    # Year 1 omits revenue_growth (uses suggestion); Year 2 overrides manually to 0.10.
+    base_sug = Scenario(
+        name="Base",
+        kind="base",
+        use_suggestions=True,
+        annual=(
+            {k: v for k, v in base.annual[0].items() if k != "revenue_growth"},
+            base.annual[1] | {"revenue_growth": manual("0.10")},
+            {k: v for k, v in base.annual[2].items() if k != "revenue_growth"},
+        ),
+    )
+    saved = base_sug.model_dump_json()
+    presets = illustrative_scenarios(base_sug, history=hist_with_sug)
+    base_out, opt, pess, _ = compare_scenarios(
+        hist_with_sug, presets, opening_overrides=opening
+    )
+    # Year 1 shifted from suggestion 0.02 -> opt 0.07, pess -0.03; base keeps suggestion intact.
+    assert base_out.forecast.years[0].assumptions["revenue_growth"].source == "historical_suggestion"
+    assert opt.scenario.annual[0]["revenue_growth"].value == Decimal("0.07")
+    assert "source=historical_suggestion" in opt.scenario.annual[0]["revenue_growth"].methodology
+    assert "evidence=doc:obs1" in opt.scenario.annual[0]["revenue_growth"].methodology
+    assert pess.scenario.annual[0]["revenue_growth"].value == Decimal("-0.03")
+    # Year 2 manual override 0.10 takes precedence -> opt 0.15, pess 0.05.
+    assert opt.scenario.annual[1]["revenue_growth"].value == Decimal("0.15")
+    assert "source=manual" in opt.scenario.annual[1]["revenue_growth"].methodology
+    assert pess.scenario.annual[1]["revenue_growth"].value == Decimal("0.05")
+    # Base scenario was not mutated.
+    assert base_sug.model_dump_json() == saved

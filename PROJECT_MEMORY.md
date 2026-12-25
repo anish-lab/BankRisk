@@ -1,5 +1,21 @@
 # BankRisk project memory
 
+## Phase 3 · Block D1 reference-company remediation
+
+- Finalized Block C on isolated PostgreSQL 16 (**`224 passed, 0 skipped, 1 warning in 17.60s`**) and committed locally as `e7b5613` (`feat: implement DCF and comparable company valuation`).
+- Selected **Wipro Limited · consolidated · IND AS · FY2025 (`2025-03-31`, INR)** as the D1 reference company: only consolidated basis with explicitly confirmed `IND AS`, 8/11 opening balances already in Stage 3A, plus `revenue_growth` historical suggestion (`-0.7485%`).
+- Recovered 3 missing opening balances directly from signed audited `data/raw/Wipro/FY2025.pdf` (SHA-256 `3f1869fbac2da58b369bfc192bf47470b59e804e4105c1be6226c5a3edd6edaf`, zero originals modified):
+  - `receivables = 117,745M` (PDF p270 / printed 284, Note 11 — current trade receivables; Stage 3A withheld due to duplicate label with non-current `299M`, which stays in `other_assets` alongside unbilled `64,280M` and contract assets `15,795M`).
+  - `debt = 192,035M` (PDF p271 / printed 285, Notes 10 & 17 — Ind AS 116 borrowings `63,954M + 97,863M` + lease liabilities `22,193M + 8,025M`).
+  - `retained_earnings = 712,693M` (PDF p274 / printed 288, Statement of Changes in Equity; `Other equity` sum verified `= 802,697M`, total equity `= 825,779M`, BS check `= 0`).
+- **Lease consistency review:** borrowings + lease liabilities (`192,035M`) move cleanly out of `other_liabilities` (`205,371M`; zero BS double count); `finance_costs = 14,770M` over avg Ind AS 116 debt (`178,342M`) gives `8.28%` (zero interest double count). ROU asset depreciation (`ROU=25,598M` static) and cash lease-principal payments (`10,474M`) are not separately scheduled under Block A, so outputs remain explicitly **provisional**.
+- **Scenario fix:** extended `illustrative_scenarios(base, *, history=None)` to shift eligible `historical_suggestion` inputs (when `use_suggestions=True`), preserve manual override precedence, and record original `source`/`status`/`evidence` IDs in adjustment methodology without mutating `base` or `history`. Added regression test in `tests/unit/test_forecast_scenarios.py`.
+- Added generic reusable runner `scripts/run_reference_case.py` (including optional `dcf_sensitivity` matrix; zero hardcoded company logic) and synthetic test `tests/unit/test_reference_case.py`. Company-specific config and outputs live strictly under Git-ignored `data/analysis/d1/wipro_indas_fy2025_{reference,output}.json`.
+- Regenerated Wipro Ind AS results (all 7 reconciliations exact `0.00` across 3 years & 3 scenarios):
+  - Y3 revenue/NI/cash (INR M): base `871,027 / 111,641 / 294,487`; optimistic `1,009,410 / 149,254 / 328,292`; pessimistic `745,908 / 80,029 / 265,134`; `peak_funding=0` across all 3 scenarios.
+  - Illustrative DCF (`WACC=10.8511%`, `g=4%`, **not market-calibrated**): `EV=1,666,061M` (`TV_share=81.9%`, flagged `terminal_value_dominates_ev`); 20-cell WACC (`9–13%`) × `g` (`2–5%`) EV range **`1,077,579M–2,793,189M`** (`10/20` cells flagged `terminal_value_dominates_ev`). Equity value, per-share value and comparables remain **unavailable/blocked**.
+- Verification: `tests/unit/test_forecast_scenarios.py` + `tests/unit/test_reference_case.py` **13 passed**; Ruff passed cleanly. Committed locally for D2 progression.
+
 ## Phase 3 · Block C valuation
 
 - Finalized Block B on isolated PostgreSQL 16 (`212` non-PG + `4` live PG = **216 passed, 0 skipped**) and committed locally as `1be2126` (`feat: implement financial scenarios sensitivity and funding analysis`).

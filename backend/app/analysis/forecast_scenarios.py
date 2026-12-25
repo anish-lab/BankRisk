@@ -58,26 +58,31 @@ class Scenario(Contract):
         return self
 
 
-def illustrative_scenarios(base: Scenario) -> tuple[Scenario, ...]:
-    """Optional editable templates. Shock only explicitly supplied base inputs."""
+def illustrative_scenarios(
+    base: Scenario, *, history: HistoricalInputs | None = None
+) -> tuple[Scenario, ...]:
+    """Optional editable templates. Shock supplied base inputs and eligible suggestions."""
     if base.kind != "base":
         raise ValueError("An illustrative comparison requires a base case")
-    template = "Illustrative edits: ±5 percentage points growth, ±2 points operating margin, ∓1 point interest; only supplied inputs are shifted."
+    template = "Illustrative edits: ±5 percentage points growth, ±2 points operating margin, ∓1 point interest; shifts manual inputs and (when history is supplied with use_suggestions=True) eligible historical suggestions."
     cases = [base]
+    suggestions = history.suggestions if (history is not None and base.use_suggestions) else {}
     with localcontext() as ctx:
         ctx.prec = 60
         ctx.rounding = ROUND_HALF_EVEN
         for kind, direction in (("optimistic", 1), ("pessimistic", -1)):
             annual = []
             for assumptions in base.annual:
+                # Manual overrides take precedence over historical suggestions.
+                effective = suggestions | assumptions
                 updated = dict(assumptions)
                 for name, shift in (
                     ("revenue_growth", Decimal(".05")),
                     ("operating_margin_before_depreciation", Decimal(".02")),
                     ("interest_rate", Decimal("-.01")),
                 ):
-                    if name in assumptions:
-                        original = assumptions[name]
+                    if name in effective:
+                        original = effective[name]
                         raw_value = original.value + direction * shift
                         if name == "revenue_growth":
                             bounded = max(Decimal(-1), raw_value)
@@ -90,11 +95,17 @@ def illustrative_scenarios(base: Scenario) -> tuple[Scenario, ...]:
                             if bounded != raw_value
                             else ""
                         )
+                        obs_ids = ",".join(
+                            f.selected_id for f in original.evidence if f.selected_id
+                        )
+                        origin_meta = f"source={original.source}, status={original.status}" + (
+                            f", evidence={obs_ids}" if obs_ids else ""
+                        )
                         updated[name] = Input(
                             value=bounded,
                             source="manual",
                             status="user_supplied",
-                            methodology=f"Illustrative shift {direction * shift:+f} from {original.value}{note} ({original.methodology})",
+                            methodology=f"Illustrative shift {direction * shift:+f} from {original.value}{note} [{origin_meta}] ({original.methodology})",
                         )
                 annual.append(updated)
             cases.append(

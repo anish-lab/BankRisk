@@ -23,7 +23,8 @@
 | Phase 1, M8 | End-to-end verification and measured accuracy | Planned |
 | Phase 3, Block A | Forecast assumptions and linked three-statement Python model | Complete, committed locally (`0c83f06`) |
 | Phase 3, Block B | Forecast readiness, scenarios, sensitivity and financing requirements | Complete, committed locally (`1be2126`) |
-| Phase 3, Block C | DCF valuation, comparable multiples, sensitivity and readiness | Complete, committed locally |
-| Future blocks | Credit assessment, deal analysis, portfolio and stress analysis | Outside Block C |
+| Phase 3, Block C | DCF valuation, comparable multiples, sensitivity and readiness | Complete, committed locally (`e7b5613`) |
+| Phase 3, Block D1 | Reference-company financial input remediation and local case | Complete, committed locally |
+| Future blocks | Full-corpus remediation, credit assessment, deal analysis, portfolio and stress analysis | Outside D1 |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
