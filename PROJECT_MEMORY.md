@@ -1,6 +1,16 @@
 # BankRisk project memory
 
-## Phase 4 · Block D3 Corporate Banking Workspace & Credit Memorandum (uncommitted)
+## Phase 4 · Block D4 final verification
+
+- Recovered from clean `feature/corporate-banking-credit-assessment` at `6f35cac`. The D3 frontend commit already included the compact header, version strip, results-first layout and declared amount-unit scaling.
+- Fixed missing run-unit presentation in the API evidence envelope, workspace and memorandum. Runs without unit metadata show the original amount with “unit unknown”; explicitly declared exact units still scale normally. Credit format tests now exercise the production helpers. Added an inline favicon to eliminate the browser’s missing-resource error.
+- On isolated PostgreSQL, direct Decimal engines, stored runs and authenticated responses agreed for the hypothetical 8.28% and 9.00% Wipro facilities. Displayed 100,000 INR million principal as ₹10,000 crore, 1,332.1344609 INR million ECL as ₹133.213 crore, and 150 INR million annual OpEx as ₹15 crore. Actual debt schedules, PD, LGD, ratings and collateral remain unavailable.
+- Independently inspected both pages of the existing A4 memorandum for immutable config v2 and run `c51f44bd-5b73-4d4d-923e-17848e6f69ba`. All 11 sections fit, with hypothetical assumptions and a non-autonomous insufficient-information conclusion. PDF and screenshots remain under ignored `data/frontend-review/`.
+- Chromium verified all seven tabs at 1440×900 and 1280×800 with no page overflow or unexpected console errors. A 9.125% edit survived reload as exact `0.09125`, kept principal and OpEx unchanged, and completed in the isolated worker. Historical v2 results remained selectable and viewers could inspect without editing or running assessments. The existing debt schedule already has structured annual entry with an optional advanced JSON override.
+- Quality gates: 257 backend and 16 frontend tests passed, zero skips. The backend suite covered PostgreSQL retry/cancellation and migration round trips. Live Alembic schema check, Ruff, uv lock check, frontend lint and production build passed.
+- Temporary D4 services were stopped and disposable databases removed. The development database and original reports were preserved. Git hygiene and diff checks passed. D4 is approved for publication on `feature/corporate-banking-credit-assessment`.
+
+## Phase 4 · Block D3 Corporate Banking Workspace & Credit Memorandum (`6f35cac`)
 
 - Committed D2 locally as `ffb1b25` (`feat: integrate corporate credit assessment API and workers`; **256 passed, 0 skipped**).
 - Added native React 19 / TypeScript 7 Corporate Banking tab preserving BankRisk's warm off-white / forest-green / charcoal aesthetic (zero new dependencies, zero JS financial formulas, zero hardcoded company values):
@@ -10,7 +20,7 @@
   - Wired into `frontend/src/research.tsx`, `frontend/src/main.tsx`, and added banking acronyms (`RAROC`, `DSCR`, `PD`, `LGD`, `EAD`, `ECL`, `NII`, `NIM`, `CoF`, `CoC`, `bps`, `IFRS`, `Basel`) to `frontend/src/format.ts`.
   - Added `frontend/tests/credit.test.mjs` (3 pure conversion/unavailable/provenance tests).
 - **Bugs caught & fixed during live browser QA**: aligned `CreditRecommendationPayload` field names with backend Pydantic (`supporting_reasons`, `binding_constraints`, `failed_affordability_conditions`, `pricing_shortfalls`, `material_missing_inputs`, `potential_mitigations`, `required_followup`) fixing a `credit-memo.tsx` crash; carried `_borrowing_input`/`_direct_metrics` across version saves so `v1→v3` keeps all `21` hypothetical assumptions; removed `?? '0'` fallback on economic profit waterfall.
-- **Verification**: `npm run lint` (**0 errors**), `npm test` (**13/13 passed**), `npm run build` (**984ms**). Live browser QA on isolated PostgreSQL 16 (`bankrisk_p4d3_live`, `:8001` API, worker, `:5174` Vite, Wipro consolidated Ind AS FY2025 + hypothetical INR `100,000M` facility) verified all 7 tabs, `v1→v2` worker run (`8.28%` RAROC `11.74%` → `9.00%` RAROC `18.49%`), `v1→v3` provenance preservation (`21` hypothetical), 11-section Credit Memorandum (`0` console errors), `1440×900` & `1280×800` zero horizontal overflow, and Viewer read-only disabled controls. Screenshots saved under ignored `data/frontend-review/d3-*.png`; temp DB dropped and daemons stopped. Left **uncommitted** for review.
+- **Verification**: `npm run lint` (**0 errors**), `npm test` (**13/13 passed**), `npm run build` (**984ms**). Live browser QA on isolated PostgreSQL 16 (`bankrisk_p4d3_live`, `:8001` API, worker, `:5174` Vite, Wipro consolidated Ind AS FY2025 + hypothetical INR `100,000M` facility) verified all 7 tabs, `v1→v2` worker run (`8.28%` RAROC `11.74%` → `9.00%` RAROC `18.49%`), `v1→v3` provenance preservation (`21` hypothetical), 11-section Credit Memorandum (`0` console errors), `1440×900` & `1280×800` zero horizontal overflow, and Viewer read-only disabled controls. Screenshots saved under ignored `data/frontend-review/d3-*.png`; temp DB dropped and daemons stopped.
 
 ## Phase 4 · Block D2 corporate banking API & worker integration
 

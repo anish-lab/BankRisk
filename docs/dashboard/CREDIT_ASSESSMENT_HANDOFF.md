@@ -123,4 +123,10 @@ uv run --locked python -m backend.app.worker
 
 ## Phase 4 D3 Frontend Implementation Notes
 
+### D4 verification
+
+Execution uses the version selected in **Edit / execute version**. Results, document sections and currency/unit conversion use the immutable **Completed run**. Known INR amounts display in crore and other currencies in millions. When the run lacks a supported amount unit, the UI displays the source amount unscaled with “unit unknown.” Missing amounts display as unavailable.
+
+The hypothetical Wipro consolidated Ind AS FY2025 reference confirmed exact engine, PostgreSQL and API parity at 8.28% and 9.00%. Chromium verified all tabs at 1440×900 and 1280×800, exact edit/reload and worker execution, historical run selection and viewer access. The existing A4 export for config v2 spans two pages and includes all 11 sections. Private QA artifacts stay under ignored `data/frontend-review/`. Contractual debt, PD, LGD, ratings and collateral still require source evidence. Existing debt schedules use a structured annual editor with an optional advanced JSON override.
+
 Implemented in `frontend/src/credit-api.ts`, `frontend/src/credit.tsx`, `frontend/src/credit-memo.tsx`, and `frontend/src/credit.css` (registered as `Corporate banking` tab in `research.tsx`/`main.tsx`). Note exact `CreditRecommendation` JSON field names: `supporting_reasons`, `binding_constraints`, `failed_affordability_conditions`, `pricing_shortfalls`, `material_missing_inputs`, `potential_mitigations`, and `required_followup` (`is_autonomous_approval` is always `false`). Version saves carry forward `existing_debt_schedule._borrowing_input` and `_direct_metrics` so loan-rate edits never drop borrowing-capacity inputs.

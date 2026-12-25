@@ -953,7 +953,7 @@ def build_evidence_envelope(
             "config_version": ver.version,
             "config_sha256": ver.config_sha256,
             "amount_unit": (ver.existing_debt_schedule_json or {}).get(
-                "_amount_unit", "units"
+                "_amount_unit"
             ),
             "analysis_run_id": str(ver.analysis_run_id)
             if ver.analysis_run_id

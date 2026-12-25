@@ -1,83 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-// Exact decimal-string unit scaling & percentage conversion tests mirroring frontend/src/credit-api.ts
-const UNIT_EXPONENT = {
-  units: 0,
-  thousands: 3,
-  millions: 6,
-  crores: 7,
-  billions: 9,
-};
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-function scaleDecimalString(raw, powerShift) {
-  const s = raw.trim();
-  const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
-  if (!m) return s;
-  const [, sign, whole, frac = '', expStr = '0'] = m;
-  const digits = (whole + frac).replace(/^0+/, '') || '0';
-  if (digits === '0') return '0';
-  const netExp = Number(expStr) - frac.length + powerShift;
-  const totalDigits = digits.length + netExp;
-  let out;
-  if (totalDigits <= 0) {
-    out = `0.${'0'.repeat(-totalDigits)}${digits}`;
-  } else if (netExp >= 0) {
-    out = `${digits}${'0'.repeat(netExp)}`;
-  } else {
-    out = `${digits.slice(0, totalDigits)}.${digits.slice(totalDigits)}`;
-  }
-  if (out.includes('.')) out = out.replace(/\.?0+$/, '');
-  return `${sign === '-' ? '-' : ''}${out}`;
-}
-
-function formatMoneyScaled(raw, currency, amountUnit = 'units', digits = 2) {
-  if (raw == null || raw.trim() === '') return 'Unavailable';
-  const srcExp = UNIT_EXPONENT[amountUnit] ?? 0;
-  const isInr = currency.toUpperCase() === 'INR';
-  const targetExp = isInr ? 7 : 6;
-  const scaled = scaleDecimalString(raw, srcExp - targetExp);
-  const m = /^([+-]?)(\d+)(?:\.(\d*))?$/.exec(scaled);
-  if (!m) return scaled;
-  const [, sign, whole, frac = ''] = m;
-  const padded = frac.padEnd(digits + 1, '0');
-  const keep = padded.slice(0, digits);
-  let mag = BigInt(whole + keep);
-  if (Number(padded[digits] ?? '0') >= 5) mag += 1n;
-  const factor = 10n ** BigInt(digits);
-  const intStr = new Intl.NumberFormat(isInr ? 'en-IN' : 'en-US').format(mag / factor);
-  const decStr = digits > 0 ? `.${String(mag % factor).padStart(digits, '0')}` : '';
-  const neg = sign === '-' && mag !== 0n ? '−' : '';
-  return `${neg}${isInr ? '₹' : `${currency.toUpperCase()} `}${intStr}${decStr}${isInr ? ' crore' : ' million'}`;
-}
-
-function percentToDecimal(raw) {
-  const s = raw.trim();
-  if (!s) return '';
-  const m = /^([+-]?)(\d+)(?:\.(\d*))?$/.exec(s);
-  if (!m) return s;
-  const [, sign, whole, frac = ''] = m;
-  const digits = whole + frac;
-  const decimalPos = whole.length - 2;
-  if (decimalPos > 0) {
-    const out = digits.slice(0, decimalPos) + '.' + digits.slice(decimalPos);
-    return `${sign}${out}`.replace(/\.?0+$/, '') || '0';
-  }
-  const zeros = '0'.repeat(-decimalPos);
-  const out = `0.${zeros}${digits}`.replace(/0+$/, '').replace(/\.$/, '');
-  return out === '0' ? '0' : `${sign}${out}`;
-}
-
-function decimalToPercent(raw) {
-  if (raw == null || raw.trim() === '') return '';
-  const m = /^([+-]?)(\d+)(?:\.(\d*))?$/.exec(raw.trim());
-  if (!m) return raw;
-  const [, sign, whole, frac = ''] = m;
-  const padded = frac.padEnd(2, '0');
-  const intPart = (whole + padded.slice(0, 2)).replace(/^0+(?=\d)/, '');
-  const rem = padded.slice(2).replace(/0+$/, '');
-  return `${sign}${intPart}${rem ? '.' + rem : ''}`;
-}
+// This module's request client is unused by the formatting tests.
+const source = readFileSync(new URL('../src/credit-api.ts', import.meta.url), 'utf8')
+  .replace("from './api';", "from 'data:text/javascript,export const request = undefined';");
+const outputText = stripTypeScriptTypes(source);
+const { decimalToPercent, displayUnitInfo, formatMoneyExactTooltip, formatMoneyScaled, percentToDecimal } =
+  await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
 
 test('INR millions scale accurately to ₹ crore with zero float drift', () => {
   assert.equal(formatMoneyScaled('100000', 'INR', 'millions', 2), '₹10,000.00 crore');
@@ -115,4 +47,12 @@ test('version mismatch detection distinguishes editing version from displayed ru
   assert.equal(mismatch(3, 2), true);
   assert.equal(mismatch(2, 2), false);
   assert.equal(mismatch(1, null), false);
+});
+
+test('unknown credit run units are disclosed without scaling or rounding', () => {
+  assert.equal(displayUnitInfo('INR', null).label, 'Unit unknown');
+  assert.equal(formatMoneyScaled('100000.123456', 'INR', null), '100000.123456 (unit unknown)');
+  assert.equal(formatMoneyExactTooltip('150', 'INR', null), '150 (unit unknown)');
+  assert.equal(formatMoneyScaled('150', 'USD', 'unsupported'), '150 (unit unknown)');
+  assert.equal(formatMoneyScaled(null, 'INR', null), 'Unavailable');
 });

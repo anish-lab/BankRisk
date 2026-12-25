@@ -379,7 +379,7 @@ export type CreditRunDetail = CreditRunSummary & {
     config_id?: string;
     config_version?: number;
     config_sha256?: string;
-    amount_unit?: AmountUnit;
+    amount_unit?: AmountUnit | null;
     analysis_run_id?: string | null;
     forecast_run_id?: string | null;
     disclosures: string[];
@@ -416,9 +416,19 @@ const UNIT_EXPONENT: Record<AmountUnit, number> = {
 /** Target institutional display unit: INR -> ₹ crore, other currencies -> {CCY} million. */
 export function displayUnitInfo(
   currency: string,
-  amountUnit: AmountUnit = 'units'
+  amountUnit: AmountUnit | null
 ): { targetExponent: number; prefix: string; suffix: string; locale: string; label: string; powerShift: number } {
-  const srcExp = UNIT_EXPONENT[amountUnit] ?? 0;
+  if (amountUnit == null || !Object.hasOwn(UNIT_EXPONENT, amountUnit)) {
+    return {
+      targetExponent: 0,
+      prefix: '',
+      suffix: ' (unit unknown)',
+      locale: currency.toUpperCase() === 'INR' ? 'en-IN' : 'en-US',
+      label: 'Unit unknown',
+      powerShift: 0,
+    };
+  }
+  const srcExp = UNIT_EXPONENT[amountUnit];
   if (currency.toUpperCase() === 'INR') {
     return {
       targetExponent: 7,
@@ -439,7 +449,8 @@ export function displayUnitInfo(
   };
 }
 
-export function inputUnitLabel(currency: string, amountUnit: AmountUnit = 'units'): string {
+export function inputUnitLabel(currency: string, amountUnit: AmountUnit | null): string {
+  if (amountUnit == null || !Object.hasOwn(UNIT_EXPONENT, amountUnit)) return 'unit unknown';
   const u = amountUnit === 'units' ? 'exact' : amountUnit.replace(/s$/, '');
   return `${currency.toUpperCase()} ${u}`;
 }
@@ -470,11 +481,12 @@ export function scaleDecimalString(raw: string, powerShift: number): string {
 export function formatMoneyScaled(
   raw: string | null | undefined,
   currency: string,
-  amountUnit: AmountUnit = 'units',
+  amountUnit: AmountUnit | null,
   digits = 2
 ): string {
   if (raw == null || raw.trim() === '') return 'Unavailable';
   const info = displayUnitInfo(currency, amountUnit);
+  if (info.suffix === ' (unit unknown)') return `${raw}${info.suffix}`;
   const scaled = scaleDecimalString(raw, info.powerShift);
   const m = /^([+-]?)(\d+)(?:\.(\d*))?$/.exec(scaled);
   if (!m) return scaled;
@@ -496,10 +508,11 @@ export function formatMoneyScaled(
 export function formatMoneyExactTooltip(
   raw: string | null | undefined,
   currency: string,
-  amountUnit: AmountUnit = 'units'
+  amountUnit: AmountUnit | null
 ): string | undefined {
   if (raw == null || raw.trim() === '') return undefined;
   const info = displayUnitInfo(currency, amountUnit);
+  if (info.suffix === ' (unit unknown)') return `${raw}${info.suffix}`;
   return `${info.prefix}${scaleDecimalString(raw, info.powerShift)}${info.suffix} (backend: ${raw} ${inputUnitLabel(currency, amountUnit)})`;
 }
 

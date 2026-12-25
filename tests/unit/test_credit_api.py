@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal, localcontext
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from alembic.config import Config
@@ -29,14 +30,28 @@ from backend.app.analysis.loan_structuring import (
     build_amortization_schedule,
 )
 from backend.app.core.config import Settings
-from backend.app.db.models import CreditAssessmentRun
+from backend.app.db.models import CreditAssessmentRun, CreditConfigVersion
 from backend.app.db.session import make_session_factory
 from backend.app.main import create_app
 from backend.app.schemas.analysis import Basis
+from backend.app.services.credit_assessment import build_evidence_envelope
 from backend.app.services.jobs import JobCancelled, Worker, claim_job
 from scripts.run_reference_case import ReferenceCaseConfig, run_reference_case
 
 SECRET = "test-secret-key-for-bankrisk-credit-api-tests-only"
+
+
+def test_credit_run_evidence_distinguishes_unknown_and_exact_units():
+    version = CreditConfigVersion(
+        config_id=uuid4(),
+        version=1,
+        config_sha256="a" * 64,
+        existing_debt_schedule_json={},
+    )
+    assert build_evidence_envelope(version, [])["amount_unit"] is None
+
+    version.existing_debt_schedule_json = {"_amount_unit": "units"}
+    assert build_evidence_envelope(version, [])["amount_unit"] == "units"
 
 
 def _make_app(tmp_path: Path, db_url: str | None = None):

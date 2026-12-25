@@ -152,11 +152,7 @@ export function CorporateBankingView({
     basis?.currency ??
     company?.reporting_currency ??
     'INR';
-  const resultUnit: AmountUnit =
-    runDetail?.evidence.amount_unit ??
-    configDetail?.versions.find((v) => v.version === (selectedVersion ?? configDetail.current_version))
-      ?.amount_unit ??
-    amountUnit;
+  const resultUnit = runDetail ? runDetail.evidence.amount_unit ?? null : amountUnit;
   const editUnitInfo = displayUnitInfo(ccy, amountUnit);
   const resUnitInfo = displayUnitInfo(ccy, resultUnit);
   const editUnitText = inputUnitLabel(ccy, amountUnit);

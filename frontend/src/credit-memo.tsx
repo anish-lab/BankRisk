@@ -1,5 +1,5 @@
 import type { Company } from './api';
-import type { AmountUnit, CreditConfig, CreditRunDetail } from './credit-api';
+import type { CreditConfig, CreditRunDetail } from './credit-api';
 import {
   displayUnitInfo,
   formatBpsDiff,
@@ -26,7 +26,7 @@ export function CreditMemorandum({
   const pricing = run.pricing;
   const rec = run.recommendation;
   const ccy = run.currency;
-  const unit: AmountUnit = run.evidence.amount_unit ?? 'units';
+  const unit = run.evidence.amount_unit ?? null;
   const unitInfo = displayUnitInfo(ccy, unit);
   const money = (val: string | null | undefined, digits = 2) =>
     formatMoneyScaled(val, ccy, unit, digits);
