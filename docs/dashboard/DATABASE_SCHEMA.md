@@ -111,3 +111,15 @@ Adds five normalized tables preserving immutable, reproducible forecast and valu
 | `valuation_runs` | Immutable DCF/comparable/sensitivity/readiness run linked to `forecast_run_id`/`scenario_result_id` with indexed `ExactDecimal` headline outputs (`wacc`, `enterprise_value`, `equity_value`, `implied_value_per_share`), `valuation_nature`, `methodology_version`, `input_sha256`, `idempotency_key` | Append-only (ORM listener + PG trigger `trg_valuation_runs_append_only`) |
 
 Repository operations live in `backend/app/db/forecast_repository.py` (`create_forecast_config`, `append_forecast_config_version`, `get_forecast_config`, `persist_forecast_run`, `get_forecast_run`, `list_forecast_runs`, `persist_valuation_run`, `list_valuation_runs`). All mutations append `AuditEvent` entries and deduplicate retries via `input_sha256` and actor-scoped `idempotency_key`. Exact `Decimal` values persist via `ExactDecimal()` (`NUMERIC` on PostgreSQL) and canonical Pydantic decimal strings in JSON payloads; `NULL`/`unavailable` outputs are never converted to zero.
+
+## Migration `0005_credit_assessment` (Phase 4 Block D1)
+
+Adds three tables persisting versioned corporate-banking credit configurations and immutable assessment, loan, ECL, pricing and recommendation runs without altering Phase 1–3 tables:
+
+| Table | Purpose | Immutability |
+|---|---|---|
+| `credit_configurations` | Logical company/basis/period header with `current_version` pointer | Version incremented atomically only when appending a new config version (`SELECT ... FOR UPDATE`) |
+| `credit_config_versions` | Snapshot of `thresholds`, `existing_debt_schedule`, `proposed_loan`, `covenants`, `risk_and_collateral`, `economics`, `scenarios`, optional `analysis_run_id`/`forecast_run_id`, `config_sha256`, `supersedes_id` | Append-only (ORM listener + PG trigger `trg_credit_config_versions_append_only`) |
+| `credit_assessment_runs` | Immutable execution record linking `config_version_id`, `engine_version`, `input_sha256`, actor-scoped `idempotency_key`, indexed `ExactDecimal` summary metrics (`aggregate_score`, `max_affordable_borrowing`, `total_expected_credit_loss`, `raroc`, `break_even_rate`, `target_raroc_rate`), full JSON payloads (`credit_assessment`, `loan_schedule`, `affordability`, `credit_risk`, `pricing`, `sensitivity`, `recommendation`), and `disclosures_json` | Append-only (ORM listener + PG trigger `trg_credit_assessment_runs_append_only`) |
+
+Repository operations live in `backend/app/db/credit_repository.py` (`create_credit_config`, `append_credit_config_version`, `get_credit_config`, `persist_credit_assessment_run`, `get_credit_assessment_run`, `list_credit_assessment_runs`). Every mutation appends an `AuditEvent`; duplicate submissions deduplicate safely inside savepoints via `input_sha256` and actor-scoped `idempotency_key` (raising `ValueError` on conflicting key reuse). Exact `Decimal` precision and `NULL`/unavailable outputs are preserved identically across PostgreSQL `NUMERIC`, SQLite `TEXT`, and JSON payloads.

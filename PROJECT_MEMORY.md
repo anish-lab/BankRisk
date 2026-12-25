@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 4 · Block D1 credit & pricing persistence (uncommitted)
+
+- Finalized Block C (`average_allocated_capital`, conservative upper-bracket solver endpoint rounding, subannual quarterly RAROC test) and committed locally as `e796463` (`feat: implement risk-adjusted loan pricing and credit recommendations`; **249 effective passing, 0 skipped**).
+- Added Alembic migration `0005_credit_assessment` (`down_revision = "0004_forecast_valuation"`), 3 ORM models in `backend/app/db/models.py` (`CreditConfig`, `CreditConfigVersion`, `CreditAssessmentRun`), repository module `backend/app/db/credit_repository.py` (`CREDIT_ENGINE_VERSION = "phase4-abc-v1"`), and tests `tests/unit/test_credit_persistence.py`. Updated `docs/dashboard/DATABASE_SCHEMA.md` and `ROADMAP.md`.
+- Guarantees: append-only history via ORM listeners + PostgreSQL `bankrisk_forbid_mutation()` triggers (`trg_credit_config_versions_append_only`, `trg_credit_assessment_runs_append_only`); `SELECT ... FOR UPDATE` row locking for concurrent version numbering; savepoint-guarded `input_sha256` & actor-scoped `idempotency_key` deduplication (raising `ValueError` on conflicting key reuse); exact `Decimal` preservation in PG unconstrained `NUMERIC` columns, SQLite `TEXT`, and Pydantic JSON strings; `NULL`/unavailable preservation; `AuditEvent` logging; atomic rollback; local Wipro D1 hypothetical parity check (missing schedules/PD/LGD/collateral stay `None`, `recommendation_status="insufficient_information"`, `is_autonomous_approval=False`).
+- Verification on isolated PostgreSQL 16 (`bankrisk_p4d1_verify`, dropped after run): `alembic upgrade head`, `downgrade 0004_forecast_valuation -> upgrade head`, and `alembic check` (`No new upgrade operations detected.`); full pytest suite **`253 passed, 0 skipped, 1 warning in 87.93s`** (existing Starlette/httpx warning); Ruff clean (`All checks passed!`) across all 4 D1 Python files after fixing 5 `FURB157` style items in `test_credit_persistence.py`; `uv lock --check` passed.
+- Scope limits: no API endpoints, worker integration, frontend UI, credit memo generation, or deal optimization yet; left **uncommitted** for review.
+
 ## Phase 4 · Block C bank profitability, pricing & recommendations
 
 - Finalized Block B with PD-curve equivalence regression test (`conditional_hazard` == `marginal` == `cumulative`, rejecting non-monotonic/excess sums; `5/5 passed`) and committed locally as `7109c2b` (`feat: implement corporate loan structuring and credit risk analysis`).

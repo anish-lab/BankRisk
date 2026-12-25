@@ -851,3 +851,168 @@ def _forbid_scenario_result_mutation(mapper, connection, target):
 @event.listens_for(ValuationRun, "before_delete")
 def _forbid_valuation_run_mutation(mapper, connection, target):
     raise ValueError("ValuationRun rows are append-only and cannot be modified")
+
+
+class CreditConfig(Base):
+    """Logical corporate-banking credit configuration header; revisions append versions."""
+
+    __tablename__ = "credit_configurations"
+    __table_args__ = (
+        CheckConstraint("scope IN ('consolidated', 'standalone')", name="valid_scope"),
+        CheckConstraint("current_version >= 1", name="positive_current_version"),
+        UniqueConstraint("company_id", "name", name="uq_credit_configs_company_name"),
+        Index("ix_credit_configs_company_end", "company_id", "period_end"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    company_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    scope: Mapped[str] = mapped_column(String(32), nullable=False)
+    standard: Mapped[str | None] = mapped_column(String(32))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    company: Mapped[Company] = relationship()
+    versions: Mapped[list["CreditConfigVersion"]] = relationship(
+        back_populates="config"
+    )
+
+
+class CreditConfigVersion(Base):
+    """Append-only immutable snapshot of credit thresholds, debt schedules, loan & risk inputs."""
+
+    __tablename__ = "credit_config_versions"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="positive_version"),
+        UniqueConstraint("config_id", "version", name="uq_credit_config_versions_num"),
+        Index("uq_credit_config_versions_successor", "supersedes_id", unique=True),
+        Index("ix_credit_config_versions_sha", "config_id", "config_sha256"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_id: Mapped[UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("credit_configurations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    supersedes_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("credit_config_versions.id", ondelete="RESTRICT")
+    )
+    config_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    analysis_run_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("analysis_runs.id", ondelete="RESTRICT")
+    )
+    forecast_run_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("forecast_runs.id", ondelete="RESTRICT")
+    )
+    thresholds_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    existing_debt_schedule_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    proposed_loan_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    covenants_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    risk_and_collateral_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    economics_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    scenarios_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    change_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    config: Mapped[CreditConfig] = relationship(back_populates="versions")
+
+
+class CreditAssessmentRun(Base):
+    """Append-only immutable corporate credit, loan, ECL, pricing and recommendation run."""
+
+    __tablename__ = "credit_assessment_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "aggregate_status IN ('complete', 'provisional', 'incomplete')",
+            name="valid_aggregate_status",
+        ),
+        UniqueConstraint(
+            "config_version_id", "input_sha256", name="uq_credit_runs_dedup"
+        ),
+        UniqueConstraint(
+            "created_by", "idempotency_key", name="uq_credit_runs_actor_key"
+        ),
+        Index(
+            "ix_credit_runs_company_created", "company_id", "created_at"
+        ),
+        Index(
+            "ix_credit_runs_version_created", "config_version_id", "created_at"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_version_id: Mapped[UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("credit_config_versions.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    company_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False
+    )
+    input_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    aggregate_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    aggregate_score: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    illustrative_tier: Mapped[str | None] = mapped_column(String(32))
+    borrowing_capacity_status: Mapped[str | None] = mapped_column(String(32))
+    max_affordable_borrowing: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    total_expected_credit_loss: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    raroc: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    break_even_rate: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    target_raroc_rate: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    recommendation_status: Mapped[str | None] = mapped_column(String(40))
+    credit_assessment_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    loan_schedule_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    affordability_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    credit_risk_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    pricing_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    sensitivity_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    recommendation_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    disclosures_json: Mapped[list[str]] = mapped_column(JSONDoc, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+@event.listens_for(CreditConfigVersion, "before_update")
+@event.listens_for(CreditConfigVersion, "before_delete")
+def _forbid_credit_version_mutation(mapper, connection, target):
+    raise ValueError(
+        "CreditConfigVersion rows are append-only; append a new version instead"
+    )
+
+
+@event.listens_for(CreditAssessmentRun, "before_update")
+@event.listens_for(CreditAssessmentRun, "before_delete")
+def _forbid_credit_run_mutation(mapper, connection, target):
+    raise ValueError("CreditAssessmentRun rows are append-only and cannot be modified")
