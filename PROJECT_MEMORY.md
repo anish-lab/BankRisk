@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 4 · Block B loan structuring & credit risk
+
+- Finalized Block A with `maturity_year_debt_service_factor()`, `bullet_maturity_principal_due` flag and `leases_already_in_principal_or_interest` double-count guard; committed locally as `8d9f6ed` (`feat: implement corporate creditworthiness and borrowing capacity`).
+- Added `backend/app/analysis/loan_structuring.py` (`LoanTerms`, `build_amortization_schedule`, `assess_loan_affordability`), `backend/app/analysis/credit_risk.py` (`compute_collateral_recovery`, `single_period_expected_loss`, `multi_period_expected_loss`, `scenario_weighted_expected_loss`, `credit_risk_sensitivity`), `tests/unit/test_loan_and_risk.py`, `docs/analysis/LOAN_STRUCTURING.md`, and `docs/analysis/CREDIT_RISK.md`. Zero DB, API, UI, pricing, RAROC, or deal-optimization changes.
+- Guarantees exact principal reconciliation (`closing_principal == 0`), cash-paid grace interest (no silent capitalization), double-count prevention on existing debt/leases & proposed debt, uncovered-horizon detection (`partial_uncovered_horizon`), bullet maturity stress detection, survival-adjusted multi-period ECL (`conditional_hazard`/`marginal`/`cumulative`), EAD-capped collateral recovery, and strict exclusivity between manual LGD and collateral inputs. Not fully IFRS 9 compliant; never converts Block A scores to PD.
+- Hypothetical Wipro D1 demo (clearly NOT an actual Wipro loan/rating): INR `100,000M` 5-yr equal-principal at `8.28%` → `total_int=24,840.00M`, `peak_ds=28,280.00M`, `recon_diff=0.00`, uncovered years `(4, 5)`; illustrative `1%/yr` hazard + `45%` LGD survival-adjusted ECL → `undisc=1,332.13M`, `disc=1,113.15M`, `cum_PD=0.0490`. Existing Wipro schedules, PD, LGD and collateral kept unavailable.
+- Verification: full isolated PostgreSQL 16 suite passed **`243 passed, 0 skipped, 1 warning in 73.48s`** (existing Starlette/httpx warning). Ruff (`All checks passed!`) and `uv lock --check` (65 packages) passed. Left uncommitted for review.
+
 ## Phase 4 · Block A corporate creditworthiness & debt capacity
 
 - Created branch `feature/corporate-banking-credit-assessment` from published checkpoint `803bcb38433c0dbef64741cf2e163bf32e76f2ce`.

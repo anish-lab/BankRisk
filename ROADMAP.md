@@ -29,7 +29,8 @@
 | Phase 3, Block D3 | Forecast & valuation FastAPI endpoints, worker jobs and handoff | Complete, committed locally (`48da57c`) |
 | Phase 3, Block D4 | Financial Modeling Workspace (React/TypeScript frontend) | Complete, committed locally (`568f787`) |
 | Phase 3, Block D5 | End-to-end verification, parity & final quality gate | Complete, pushed (`803bcb3`) |
-| Phase 4, Block A | Corporate creditworthiness, debt servicing & borrowing capacity | Complete, committed locally |
-| Phase 4, Block B | Loan structuring, amortization, borrower affordability & credit risk/ECL | In progress |
+| Phase 4, Block A | Corporate creditworthiness, debt servicing & borrowing capacity | Complete, committed locally (`8d9f6ed`) |
+| Phase 4, Block B | Loan structuring, amortization, borrower affordability & credit risk/ECL | Complete, committed locally |
+| Phase 4, Block C | Bank profitability, RAROC, risk-based pricing & credit recommendations | In progress |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
