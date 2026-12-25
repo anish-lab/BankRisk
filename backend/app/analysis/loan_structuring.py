@@ -269,6 +269,15 @@ class AffordabilityResult(Contract):
     disclaimer: str = LOAN_DISCLAIMER
 
 
+def debt_service_ratios(cfads, service, ebit, interest, ebitda, debt):
+    """Shared borrower ratio definitions; missing or unusable denominators stay null."""
+    return (
+        None if cfads is None or service is None or service == ZERO else cfads / service,
+        None if ebit is None or interest is None or interest == ZERO else ebit / interest,
+        None if debt is None or ebitda is None or ebitda <= ZERO else debt / ebitda,
+    )
+
+
 def assess_loan_affordability(
     schedule: LoanSchedule,
     scenario_results: Sequence[ScenarioResult],
@@ -340,28 +349,17 @@ def assess_loan_affordability(
                     cfads_val = fuy.cfads_proxy
                     is_px = True
 
-                dscr = (
-                    None
-                    if cfads_val is None or comb_ds is None or comb_ds == ZERO
-                    else cfads_val / comb_ds
-                )
                 ebit = fy.income_statement["operating_profit"]
                 dep = fy.income_statement["depreciation"]
                 ebitda_px = None if ebit is None or dep is None else ebit + dep
                 tot_int = (
                     None if ex_i_val is None else ex_i_val + prop_i
                 )
-                ic = (
-                    None
-                    if ebit is None or tot_int is None or tot_int == ZERO
-                    else ebit / tot_int
-                )
                 ex_debt = fy.balance_sheet["debt"]
                 prop_close = loan_yr.closing_principal if loan_yr else ZERO
-                lev = (
-                    None
-                    if ex_debt is None or ebitda_px is None or ebitda_px <= ZERO
-                    else (ex_debt + prop_close) / ebitda_px
+                dscr, ic, lev = debt_service_ratios(
+                    cfads_val, comb_ds, ebit, tot_int, ebitda_px,
+                    None if ex_debt is None else ex_debt + prop_close,
                 )
                 cash_pre = fy.balance_sheet["cash"]
                 service = prop_p + prop_i + prop_f

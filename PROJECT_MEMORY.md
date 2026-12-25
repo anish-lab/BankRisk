@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 5 · Block C corporate financing advisor
+
+- Finalized Block B locally as `5b298f3`. Added the deterministic loan, bond, primary equity and mixed financing engine in `backend/app/analysis/corporate_financing.py`. Reuses contractual loan and bond schedules, Block A bank evaluation, shared borrower ratios, existing debt-servicing evidence and the WACC engine.
+- A candidate overlay separates origination receipts, accounting adjustments and contractual cash flows. It reconciles cash, debt, the balance sheet and retained earnings against the facility-excluding baseline. Taxes are explicit and optional. Common-horizon debt PV includes residual face. Equity dilution and economic cost stay separate from contractual interest and principal.
+- Independent benchmarks verified a net-118 loan, 11.7021% discounted bond yield, −0.9524% premium bond yield, 20% equity dilution, and a 60/60 debt-equity mix that clears the 0.20× leverage cap at 0.15× when the 120-unit debt-only proposal fails.
+- Private Wipro comparison evaluated the full 27-tuple allocation grid. Three single-instrument cases netted 99,500 INR million and remained incomplete. Three mixed cases netted 99,000 INR million and missed the funding requirement. The other 21 tuples failed the allocation sum. Actual market terms and company credit inputs remain unresolved. The private runner is ignored by Git.
+- Verification: 41 targeted tests and 293 full backend tests passed on isolated PostgreSQL 16.16, zero failures or skips, with the existing Starlette/httpx deprecation warning. Finalization added an independent mixed-fee check, and 16 focused financing and loan tests passed. Ruff and the 65-package dependency lock passed. The isolated gate database was removed. Development data and original reports were preserved.
+
 ## Phase 5 · Block B counterfactual credit advisor
 
 - Finalized Block A locally as `179ea38` after confirming the facility cash overlay, lender tax, fee treatment, debt rollforward, full-year capital weighting, funding floor and feasible-only frontier. Borrower overlays assume no incremental tax shield.
