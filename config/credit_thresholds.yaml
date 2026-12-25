@@ -1,0 +1,70 @@
+version: "1.0"
+disclaimer: >-
+  Illustrative, analyst-configurable screening thresholds and weights for corporate
+  banking credit-review decision support only. These are NOT JPMorgan credit policies,
+  regulatory limits, validated credit ratings, calibrated PDs, LGD/ECL estimates, or
+  lending approvals.
+
+dimension_weights:
+  liquidity: "0.12"
+  leverage: "0.18"
+  profitability: "0.12"
+  cash_generation: "0.14"
+  debt_servicing: "0.18"
+  historical_stability: "0.08"
+  forecast_resilience: "0.10"
+  risk_warnings: "0.08"
+
+material_coverage_min: "0.70"
+required_dimensions:
+  - leverage
+  - debt_servicing
+  - cash_generation
+
+# Metric bands map [strong, satisfactory, watch, weak] -> scores 5, 4, 3, 2; else 1.
+# Direction "higher" means >= threshold earns that score; "lower" means <= threshold.
+metric_bands:
+  current_ratio:
+    direction: higher
+    bands: ["2.00", "1.50", "1.25", "1.00"]
+  quick_ratio:
+    direction: higher
+    bands: ["1.50", "1.10", "0.90", "0.70"]
+  debt_to_equity_incl_leases:
+    direction: lower
+    bands: ["0.50", "1.00", "1.50", "2.50"]
+  debt_to_ebitda_proxy:
+    direction: lower
+    bands: ["1.50", "2.50", "3.50", "5.00"]
+  net_debt_to_ebitda_proxy:
+    direction: lower
+    bands: ["1.00", "2.00", "3.00", "4.50"]
+  net_profit_margin:
+    direction: higher
+    bands: ["0.15", "0.10", "0.05", "0.00"]
+  ebit_proxy_margin:
+    direction: higher
+    bands: ["0.18", "0.12", "0.06", "0.00"]
+  cfo_to_pat:
+    direction: higher
+    bands: ["1.10", "0.90", "0.75", "0.50"]
+  cfo_to_debt:
+    direction: higher
+    bands: ["0.40", "0.25", "0.15", "0.05"]
+  interest_coverage_proxy:
+    direction: higher
+    bands: ["8.00", "4.00", "2.50", "1.50"]
+  dscr:
+    direction: higher
+    bands: ["2.00", "1.50", "1.25", "1.00"]
+
+review_tier_cutoffs:
+  strong_profile: "4.00"
+  satisfactory_profile: "3.20"
+  watch_profile: "2.40"
+  elevated_risk_profile: "1.60"
+
+default_borrowing_constraints:
+  min_dscr: "1.25"
+  min_interest_coverage: "2.50"
+  max_debt_to_ebitda: "3.50"

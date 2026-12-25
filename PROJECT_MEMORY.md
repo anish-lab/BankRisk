@@ -1,6 +1,15 @@
 # BankRisk project memory
 
-## Phase 3 · Block D5 end-to-end verification (uncommitted)
+## Phase 4 · Block A corporate creditworthiness & debt capacity
+
+- Created branch `feature/corporate-banking-credit-assessment` from published checkpoint `803bcb38433c0dbef64741cf2e163bf32e76f2ce`.
+- Added `config/credit_thresholds.yaml`, `backend/app/analysis/credit.py`, `tests/unit/test_credit.py` (6 comprehensive synthetic benchmarks + monotonicity + conditional-incomplete gate), and `docs/analysis/CREDIT_ASSESSMENT.md`. Zero DB, API, UI, PD, LGD, ECL, amortization, pricing, or external AI changes.
+- Evaluates 8 weighted financial dimensions (weights sum to `1.00`; aggregate withheld when coverage `< 0.70`, required solvency pillars missing, or incompatible bases present) plus a separate `data_quality` track; `is_calibrated_rating=False`, `is_pd_estimate=False`.
+- Explicit `ExistingDebtSchedule` (`principal`, `interest`, `lease_obligations`; never inferred from net debt movement), scenario-aware `dscr` (flagging `cfads_proxy` & zero debt service), and closed-form non-circular borrowing-capacity constraints (`min_dscr`, `min_interest_coverage`, `max_debt_to_ebitda`, adverse stress, cash headroom, separate `financing_requirement` comparison).
+- Real-corpus FY2025 readiness (8 bases): 7/8 `incomplete` (`HCLTech` 3/8 both, `Infosys` 5/8 both, `TCS` 2/8 both, `Wipro IFRS` 2/8); `Wipro IND AS` `provisional` (6/8 dims, `dq=deficient`, 6 historical `financial_risk` warnings). Wipro D1 Y1 credit check: `Debt/EBITDA_proxy=1.07x`, `EBIT/Interest=10.51x`, illustrative leverage/IC limits `434,034M`/`615,239M`, overall `conditional_incomplete` (`max_affordable_borrowing=None`, missing `existing_principal_service` & `existing_lease_obligations`).
+- Verification: full isolated PostgreSQL 16 suite passed **`238 passed, 0 skipped, 1 warning in 78.75s`** (existing Starlette/httpx warning). Added `maturity_year_debt_service_factor()`/`bullet_maturity_principal_due` flag and `leases_already_in_principal_or_interest` double-count guard (`test_credit.py`: **7/7 passed**). Ruff passed cleanly; `uv lock --check` passed (65 packages). Committed locally for Block B progression.
+
+## Phase 3 · Block D5 end-to-end verification
 
 - Finalized and committed D4 locally as `568f787` (`feat: build interactive financial forecasting and valuation workspace`).
 - **Final quality gate (isolated PostgreSQL 16 `bankrisk_d5_gate`)**:

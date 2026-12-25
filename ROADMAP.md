@@ -28,7 +28,8 @@
 | Phase 3, Block D2 | PostgreSQL persistence for forecast, scenarios, funding and valuation | Complete, committed locally (`afe090d`) |
 | Phase 3, Block D3 | Forecast & valuation FastAPI endpoints, worker jobs and handoff | Complete, committed locally (`48da57c`) |
 | Phase 3, Block D4 | Financial Modeling Workspace (React/TypeScript frontend) | Complete, committed locally (`568f787`) |
-| Phase 3, Block D5 | End-to-end verification, parity & final quality gate | Complete, awaiting final review |
-| Future blocks | Full-corpus remediation, credit assessment, deal/portfolio analysis | Outside D5 |
+| Phase 3, Block D5 | End-to-end verification, parity & final quality gate | Complete, pushed (`803bcb3`) |
+| Phase 4, Block A | Corporate creditworthiness, debt servicing & borrowing capacity | Complete, committed locally |
+| Phase 4, Block B | Loan structuring, amortization, borrower affordability & credit risk/ECL | In progress |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
