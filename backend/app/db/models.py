@@ -584,3 +584,270 @@ def _forbid_snapshot_mutation(mapper, connection, target):
 @event.listens_for(ManualFlag, "before_delete")
 def _forbid_flag_mutation(mapper, connection, target):
     raise ValueError("ManualFlag rows are append-only")
+
+
+class ForecastConfig(Base):
+    """Logical forecast configuration header; assumption changes create new immutable versions."""
+
+    __tablename__ = "forecast_configurations"
+    __table_args__ = (
+        CheckConstraint("scope IN ('consolidated', 'standalone')", name="valid_scope"),
+        CheckConstraint(
+            "horizon_years >= 3 AND horizon_years <= 5", name="valid_horizon"
+        ),
+        CheckConstraint("current_version >= 1", name="positive_current_version"),
+        UniqueConstraint(
+            "company_id", "name", name="uq_forecast_configs_company_name"
+        ),
+        Index("ix_forecast_configs_company_end", "company_id", "opening_end"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    company_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    scope: Mapped[str] = mapped_column(String(32), nullable=False)
+    standard: Mapped[str | None] = mapped_column(String(32))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    opening_end: Mapped[date] = mapped_column(Date, nullable=False)
+    horizon_years: Mapped[int] = mapped_column(Integer, nullable=False)
+    methodology_version: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="block-a-v1"
+    )
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    company: Mapped[Company] = relationship()
+    versions: Mapped[list["ForecastConfigVersion"]] = relationship(
+        back_populates="config"
+    )
+
+
+class ForecastConfigVersion(Base):
+    """Append-only immutable snapshot of historical inputs, overrides and assumptions."""
+
+    __tablename__ = "forecast_config_versions"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="positive_version"),
+        UniqueConstraint(
+            "config_id", "version", name="uq_forecast_config_versions_num"
+        ),
+        Index("uq_forecast_config_versions_successor", "supersedes_id", unique=True),
+        Index("ix_forecast_config_versions_sha", "config_id", "config_sha256"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_id: Mapped[UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("forecast_configurations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    supersedes_id: Mapped[UUID | None] = mapped_column(
+        UUIDType,
+        ForeignKey("forecast_config_versions.id", ondelete="RESTRICT"),
+    )
+    config_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    analysis_run_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("analysis_runs.id", ondelete="RESTRICT")
+    )
+    use_suggestions: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    monetary_quantum: Mapped[Decimal] = mapped_column(ExactDecimal(), nullable=False)
+    historical_snapshot_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    opening_overrides_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    annual_assumptions_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    scenarios_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    minimum_cash_json: Mapped[list[str] | None] = mapped_column(JSONDoc)
+    change_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    config: Mapped[ForecastConfig] = relationship(back_populates="versions")
+
+
+class ForecastRun(Base):
+    """Append-only execution record linking an immutable config version and engine version."""
+
+    __tablename__ = "forecast_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('completed', 'failed')", name="valid_status"),
+        UniqueConstraint(
+            "config_version_id", "input_sha256", name="uq_forecast_runs_dedup"
+        ),
+        UniqueConstraint(
+            "created_by", "idempotency_key", name="uq_forecast_runs_actor_key"
+        ),
+        Index(
+            "ix_forecast_runs_version_created", "config_version_id", "created_at"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_version_id: Mapped[UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("forecast_config_versions.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    input_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="completed")
+    complete: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    has_unbalanced: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    config_version: Mapped[ForecastConfigVersion] = relationship()
+    scenario_results: Mapped[list["ForecastScenarioResultRow"]] = relationship(
+        back_populates="forecast_run"
+    )
+
+
+class ForecastScenarioResultRow(Base):
+    """Append-only persisted scenario forecast, schedules, checks, readiness and funding."""
+
+    __tablename__ = "forecast_scenario_results"
+    __table_args__ = (
+        CheckConstraint(
+            "scenario_kind IN ('base', 'optimistic', 'pessimistic', 'custom')",
+            name="valid_scenario_kind",
+        ),
+        CheckConstraint(
+            "shortfall_timing IN ('identified', 'none', 'unknown')",
+            name="valid_shortfall_timing",
+        ),
+        CheckConstraint(
+            "borrowing_treatment IN ('scheduled_net_borrowing', 'no_positive_net_borrowing', 'unknown')",
+            name="valid_borrowing_treatment",
+        ),
+        UniqueConstraint(
+            "forecast_run_id", "scenario_name", name="uq_forecast_scenario_name"
+        ),
+        Index(
+            "ix_forecast_scenario_run_kind", "forecast_run_id", "scenario_kind"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    forecast_run_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("forecast_runs.id", ondelete="RESTRICT"), nullable=False
+    )
+    scenario_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    scenario_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    complete: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    has_unbalanced: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    peak_funding_requirement: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    first_shortfall_date: Mapped[date | None] = mapped_column(Date)
+    shortfall_timing: Mapped[str] = mapped_column(String(16), nullable=False)
+    borrowing_treatment: Mapped[str] = mapped_column(String(32), nullable=False)
+    scenario_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    forecast_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    readiness_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    funding_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    comparison_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONDoc, nullable=False
+    )
+    sensitivity_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+
+    forecast_run: Mapped[ForecastRun] = relationship(back_populates="scenario_results")
+
+
+class ValuationRun(Base):
+    """Append-only valuation run referencing an immutable forecast/scenario snapshot."""
+
+    __tablename__ = "valuation_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('complete', 'incomplete', 'unbalanced')",
+            name="valid_valuation_status",
+        ),
+        UniqueConstraint(
+            "company_id", "input_sha256", name="uq_valuation_runs_dedup"
+        ),
+        UniqueConstraint(
+            "created_by", "idempotency_key", name="uq_valuation_runs_actor_key"
+        ),
+        Index("ix_valuation_runs_company_created", "company_id", "created_at"),
+        Index("ix_valuation_runs_forecast", "forecast_run_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    company_id: Mapped[UUID] = mapped_column(
+        UUIDType, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False
+    )
+    forecast_run_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("forecast_runs.id", ondelete="RESTRICT")
+    )
+    scenario_result_id: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("forecast_scenario_results.id", ondelete="RESTRICT")
+    )
+    input_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    methodology_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    valuation_nature: Mapped[str] = mapped_column(String(64), nullable=False)
+    valuation_date: Mapped[date | None] = mapped_column(Date)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    wacc: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    enterprise_value: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    equity_value: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    implied_value_per_share: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    assumptions_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    dcf_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    comparables_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONDoc)
+    sensitivity_json: Mapped[dict[str, Any] | None] = mapped_column(JSONDoc)
+    readiness_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(
+        UUIDType, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+@event.listens_for(ForecastConfigVersion, "before_update")
+@event.listens_for(ForecastConfigVersion, "before_delete")
+def _forbid_forecast_version_mutation(mapper, connection, target):
+    raise ValueError(
+        "ForecastConfigVersion rows are append-only; append a new version instead"
+    )
+
+
+@event.listens_for(ForecastRun, "before_update")
+@event.listens_for(ForecastRun, "before_delete")
+def _forbid_forecast_run_mutation(mapper, connection, target):
+    raise ValueError("ForecastRun rows are append-only and cannot be modified")
+
+
+@event.listens_for(ForecastScenarioResultRow, "before_update")
+@event.listens_for(ForecastScenarioResultRow, "before_delete")
+def _forbid_scenario_result_mutation(mapper, connection, target):
+    raise ValueError("ForecastScenarioResultRow rows are append-only")
+
+
+@event.listens_for(ValuationRun, "before_update")
+@event.listens_for(ValuationRun, "before_delete")
+def _forbid_valuation_run_mutation(mapper, connection, target):
+    raise ValueError("ValuationRun rows are append-only and cannot be modified")

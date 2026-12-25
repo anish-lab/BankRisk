@@ -24,7 +24,8 @@
 | Phase 3, Block A | Forecast assumptions and linked three-statement Python model | Complete, committed locally (`0c83f06`) |
 | Phase 3, Block B | Forecast readiness, scenarios, sensitivity and financing requirements | Complete, committed locally (`1be2126`) |
 | Phase 3, Block C | DCF valuation, comparable multiples, sensitivity and readiness | Complete, committed locally (`e7b5613`) |
-| Phase 3, Block D1 | Reference-company financial input remediation and local case | Complete, committed locally |
-| Future blocks | Full-corpus remediation, credit assessment, deal analysis, portfolio and stress analysis | Outside D1 |
+| Phase 3, Block D1 | Reference-company financial input remediation and local case | Complete, committed locally (`6f47e07`) |
+| Phase 3, Block D2 | PostgreSQL persistence for forecast, scenarios, funding and valuation | Complete, committed locally |
+| Future blocks | Full-corpus remediation, API/UI exposure, credit assessment, deal/portfolio analysis | Outside D2 |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

@@ -97,3 +97,17 @@ Migration `0003` is additive. Back up the ignored `data/` source and export dire
 ## Next Phase (Handoff to Phase 3H-2)
 
 Phase 3H-2 (FastAPI core, Pydantic API schemas, Argon2 + JWT auth/RBAC, centralized error handling, `pydantic-settings`, API versioning) awaits review and explicit approval.
+
+## Migration `0004_forecast_valuation` (Block D2)
+
+Adds five normalized tables preserving immutable, reproducible forecast and valuation lineage without modifying existing Stage 3 tables:
+
+| Table | Purpose | Immutability |
+|---|---|---|
+| `forecast_configurations` | Logical company/basis/horizon header with `current_version` pointer | Version incremented atomically only when appending a new config version |
+| `forecast_config_versions` | Snapshot of `HistoricalInputs`, opening overrides, annual assumptions, scenario definitions, `monetary_quantum`, `minimum_cash`, `config_sha256`, `supersedes_id` | Append-only (ORM listener + PG trigger `trg_forecast_config_versions_append_only`) |
+| `forecast_runs` | Execution record linked to `config_version_id`, `engine_version`, `input_sha256`, `idempotency_key` | Append-only (ORM listener + PG trigger `trg_forecast_runs_append_only`) |
+| `forecast_scenario_results` | Per-scenario indexed funding metrics (`peak_funding_requirement`, `first_shortfall_date`, `shortfall_timing`, `borrowing_treatment`) + canonical JSON payloads for statements, schedules, checks, readiness, funding, comparison and optional sensitivity | Append-only (ORM listener + PG trigger `trg_forecast_scenario_results_append_only`) |
+| `valuation_runs` | Immutable DCF/comparable/sensitivity/readiness run linked to `forecast_run_id`/`scenario_result_id` with indexed `ExactDecimal` headline outputs (`wacc`, `enterprise_value`, `equity_value`, `implied_value_per_share`), `valuation_nature`, `methodology_version`, `input_sha256`, `idempotency_key` | Append-only (ORM listener + PG trigger `trg_valuation_runs_append_only`) |
+
+Repository operations live in `backend/app/db/forecast_repository.py` (`create_forecast_config`, `append_forecast_config_version`, `get_forecast_config`, `persist_forecast_run`, `get_forecast_run`, `list_forecast_runs`, `persist_valuation_run`, `list_valuation_runs`). All mutations append `AuditEvent` entries and deduplicate retries via `input_sha256` and actor-scoped `idempotency_key`. Exact `Decimal` values persist via `ExactDecimal()` (`NUMERIC` on PostgreSQL) and canonical Pydantic decimal strings in JSON payloads; `NULL`/`unavailable` outputs are never converted to zero.

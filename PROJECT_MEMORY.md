@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 3 · Block D2 forecast & valuation persistence
+
+- Finalized D1 (scenario suggestion shifting preserving manual precedence & provenance, Ind AS 116 lease consistency review marking ROU/lease-principal timing provisional, 20-cell Wipro WACC × `g` sensitivity) and committed locally as `6f47e07` (`feat: establish source-backed reference financial forecast`).
+- Added Alembic migration `0004_forecast_valuation` (reusing `bankrisk_forbid_mutation()`), 5 ORM models in `backend/app/db/models.py` (`ForecastConfig`, `ForecastConfigVersion`, `ForecastRun`, `ForecastScenarioResultRow`, `ValuationRun`), repository module `backend/app/db/forecast_repository.py`, and tests `tests/unit/test_forecast_persistence.py`. Updated `docs/dashboard/DATABASE_SCHEMA.md`.
+- Immutable append-only history on versions, forecast runs, scenario results and valuation runs (ORM listeners + PostgreSQL triggers blocking raw SQL `UPDATE`/`DELETE`); exact `Decimal` round trips (`ExactDecimal` + Pydantic decimal-string JSON); `NULL`/unavailable preservation; savepoint-guarded concurrent `input_sha256` & actor-scoped `idempotency_key` deduplication (raising `ValueError` on conflicting key reuse); `AuditEvent` logging; atomic rollback.
+- Verification: full isolated PostgreSQL 16 suite passed **`229 passed, 0 skipped, 1 warning in 29.00s`** (including concurrent versioning, concurrent run dedup, conflicting idempotency key, raw SQL `UPDATE`/`DELETE` triggers, exact Decimal round-trip). `alembic upgrade/downgrade/upgrade` + `alembic check` (`No new upgrade operations detected.`), Ruff (`All checks passed!`), and `uv lock --check` (65 packages) passed. Committed locally for D3 progression.
+
 ## Phase 3 · Block D1 reference-company remediation
 
 - Finalized Block C on isolated PostgreSQL 16 (**`224 passed, 0 skipped, 1 warning in 17.60s`**) and committed locally as `e7b5613` (`feat: implement DCF and comparable company valuation`).
