@@ -45,10 +45,12 @@ import {
 } from './financial-views';
 import { PeerView, RiskView, ValidationView } from './review-views';
 import { DocumentsView, WorkspaceView } from './operations';
+import { ModelingView } from './modeling';
 import { readView, views } from './research';
 import type { ResearchContext, View } from './research';
 import './styles.css';
 import './screens.css';
+import './modeling.css';
 
 declare const __BANKRISK_DEMO__: boolean;
 
@@ -623,7 +625,16 @@ function Workspace({
                 </button>
               ))}
             </nav>
-            {view === 'documents' ? (
+            {view === 'modeling' ? (
+              <ModelingView
+                key={`${activeCompany?.id ?? 'none'}/${basis ? basisKey(basis) : 'none'}`}
+                company={activeCompany}
+                user={user}
+                basis={basis}
+                period={period}
+                analysisRunId={runId}
+              />
+            ) : view === 'documents' ? (
               <DocumentsView
                 key={activeCompany?.id}
                 company={activeCompany}

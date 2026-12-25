@@ -23,6 +23,7 @@ export const views = [
   ['validation', 'Validation'],
   ['risk', 'Risk & data quality'],
   ['peers', 'Peers'],
+  ['modeling', 'Modeling'],
   ['documents', 'Documents'],
   ['workspace', 'Workspace'],
 ] as const;

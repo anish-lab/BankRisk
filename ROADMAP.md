@@ -26,7 +26,8 @@
 | Phase 3, Block C | DCF valuation, comparable multiples, sensitivity and readiness | Complete, committed locally (`e7b5613`) |
 | Phase 3, Block D1 | Reference-company financial input remediation and local case | Complete, committed locally (`6f47e07`) |
 | Phase 3, Block D2 | PostgreSQL persistence for forecast, scenarios, funding and valuation | Complete, committed locally (`afe090d`) |
-| Phase 3, Block D3 | Forecast & valuation FastAPI endpoints, worker jobs and handoff | Complete, committed locally |
-| Future blocks | Frontend UI integration, full-corpus remediation, credit/deal/portfolio analysis | Outside D3 |
+| Phase 3, Block D3 | Forecast & valuation FastAPI endpoints, worker jobs and handoff | Complete, committed locally (`48da57c`) |
+| Phase 3, Block D4 | Financial Modeling Workspace (React/TypeScript frontend) | Complete, committed locally |
+| Phase 3, Block D5 | End-to-end verification, parity & final quality gate | In progress |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

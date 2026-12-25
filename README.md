@@ -81,3 +81,7 @@ Run scripts.review_summary after exports exist. It reads PDF results and source-
 Use an XLSX path for workbooks. Where scope and currency are omitted from a balance sheet, --workbook-context accepts a local JSON file with sheet, scope, currency and evidence. Supply independently verified information only. For sparse image PDF pages add --ocr and set TESSDATA_PREFIX to the Tesseract tessdata directory with eng.traineddata. Specify the legal name if company detection is uncertain.
 
 Open preview.md in the printed output directory. Inspect the original page and table. To flag a row, put its ID on a separate line in flags.txt and rerun extraction. Its raw text remains available in review_required.csv and its amount becomes null. statements.json includes page warnings. See [results](docs/extraction/BENCHMARK_RESULTS.md) and [limitations](docs/extraction/KNOWN_LIMITATIONS.md).
+
+## Financial modeling & valuation (Phase 3 Blocks A–D4)
+
+Linked three-statement forecasting, scenario/sensitivity/funding analysis, DCF & comparable valuation, immutable PostgreSQL persistence (`0004_forecast_valuation`), FastAPI/worker integration (`/api/v1/forecasts/*`, `/api/v1/valuations/*`), and the React **Modeling** workspace tab are available on `feature/financial-forecasting-valuation`. See [FORECASTING.md](docs/analysis/FORECASTING.md), [VALUATION.md](docs/analysis/VALUATION.md) and [FORECAST_VALUATION_HANDOFF.md](docs/dashboard/FORECAST_VALUATION_HANDOFF.md).

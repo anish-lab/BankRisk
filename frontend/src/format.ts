@@ -1,7 +1,41 @@
 import type { Basis, Decimal } from './api';
 
+const ACRONYMS: Record<string, string> = {
+  ev: 'EV',
+  ebitda: 'EBITDA',
+  ebit: 'EBIT',
+  dcf: 'DCF',
+  wacc: 'WACC',
+  fcff: 'FCFF',
+  cfads: 'CFADS',
+  dso: 'DSO',
+  dio: 'DIO',
+  dpo: 'DPO',
+  cfo: 'CFO',
+  cfi: 'CFI',
+  cff: 'CFF',
+  fcf: 'FCF',
+  ppe: 'PPE',
+  rou: 'ROU',
+  nwc: 'NWC',
+  pat: 'PAT',
+  pbt: 'PBT',
+  eps: 'EPS',
+};
+
 export const human = (text: string) =>
-  text.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+  text
+    .replaceAll('_', ' ')
+    .replace(/^./, (c) => c.toUpperCase())
+    .replace(/\b[a-z]+\b/gi, (word) => ACRONYMS[word.toLowerCase()] ?? word);
+
+/** Readable display of a decimal assumption string without mutating underlying precision. */
+export function displayAssumptionValue(raw: string, maxFraction = 6): string {
+  const m = /^([+-]?\d+)\.(\d+)$/.exec(raw.trim());
+  if (!m || m[2].length <= maxFraction) return raw;
+  const trimmed = Number(raw).toFixed(maxFraction).replace(/0+$/, '').replace(/\.$/, '');
+  return trimmed || raw;
+}
 export const dateLabel = (date: string) =>
   new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',

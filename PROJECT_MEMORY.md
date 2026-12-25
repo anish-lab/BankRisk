@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 3 · Block D4 Financial Modeling Workspace
+
+- Finalized D3 on isolated PostgreSQL 16 (**`231 passed, 0 skipped, 1 warning in 32.53s`**; plus live PG worker lifecycle test covering success, failure + retry, running cancellation with zero partial publish, and `forecast_run_id`/`valuation_run_id` responses: **`3/3 passed`**) and committed locally as `48da57c` (`feat: integrate forecasting and valuation services with API and workers`).
+- Added native React 19 + TypeScript 7 Modeling Workspace preserving BankRisk's warm off-white / forest green / charcoal aesthetic (`frontend/src/forecasts-api.ts`, `frontend/src/modeling.tsx`, `frontend/src/modeling.css`, `frontend/tests/modeling.test.mjs`), wired as `Modeling` tab in `frontend/src/research.tsx` and `frontend/src/main.tsx`. Zero financial formulas in JS; zero hardcoded company data; viewer mode strictly read-only.
+- Five sub-tabs: `Forecast setup` (config/horizon/historical-suggestions toggle/version selector & history/readiness/configurable sensitivity parameters/worker job status/cancel/retry), `Projected statements` (IS/BS/CF + 7 reconciliation checks + provenance popover), `Scenarios & sensitivity` (zero-based SVG bar chart, comparison table, sensitivity sweep), `Financing` (gaps, high-water peak, first shortfall, `cfads_proxy` + non-lending disclaimer), and `Valuation` (DCF WACC/terminal controls, optional sourced comparable JSON input, EV breakdown bar, strict equity bridge, 5×4 WACC × `g` heatmap, readiness matrix).
+- Polish fixes applied: readable `displayAssumptionValue()` on long Decimal growth inputs (exact stored string preserved in state & focus/title), acronym capitalization (`EV`, `EBITDA`, `EBIT`, `DCF`, `WACC`, `FCFF`, `CFADS`, `DSO`, `DIO`, `DPO`, etc.) in `frontend/src/format.ts`, and `-webkit-appearance: none` / `-moz-appearance: none` on `.select-control select`.
+- Verification: `npm run lint` (0 errors), `npm test` (**10/10 passed**: 6 existing + 4 new), `npm run build` (**569ms**). Live browser QA against isolated `bankrisk_d4_live` (Wipro Consolidated Ind AS FY2025) verified all 5 tabs at 1440×900, responsive 1280×800, all 7 reconciliations `0.00`, EV `1,66,606.1 Cr` (`81.9%` TV warning), `Unavailable` equity/per-share, zero console errors, and viewer read-only mode. Screenshots stored in ignored `data/frontend-review/d4-*.png`. Committed locally for D5 end-to-end verification.
+
 ## Phase 3 · Block D3 forecast & valuation API + worker integration
 
 - Finalized D2 on isolated PostgreSQL 16 (hardened idempotency-key conflict checks + savepoint-guarded concurrent persistence; **`229 passed, 0 skipped, 1 warning in 29.00s`**) and committed locally as `afe090d` (`feat: persist versioned financial forecasts and valuations`).
