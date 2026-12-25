@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 4 · Block C bank profitability, pricing & recommendations
+
+- Finalized Block B with PD-curve equivalence regression test (`conditional_hazard` == `marginal` == `cumulative`, rejecting non-monotonic/excess sums; `5/5 passed`) and committed locally as `7109c2b` (`feat: implement corporate loan structuring and credit risk analysis`).
+- Added `backend/app/analysis/loan_pricing.py` (`BankEconomicsInput`, `evaluate_loan_profitability`, `solve_loan_pricing`, `pricing_sensitivity`), `backend/app/analysis/credit_recommendation.py` (`build_credit_recommendation`), `tests/unit/test_loan_pricing.py`, `docs/analysis/LOAN_PRICING.md`, and `docs/analysis/CREDIT_RECOMMENDATION.md`. Zero DB, API, UI, deal/portfolio optimization, Basel RWA, or external AI changes.
+- Guarantees exact contractual-less-ECL loss recognition (zero double counting), explicit non-Basel capital allocation, `RAROC` without capital-charge subtraction vs `economic_profit` subtracting charge once, `zero_capital`/`capital_unavailable` guards, bounded deterministic bisection pricing solver (`break_even_rate`, `target_raroc_rate`, explicit `infeasible`), and strict non-override recommendation hierarchy (`is_autonomous_approval=False`).
+- Hypothetical Wipro-sized loan demo (NOT an actual Wipro loan/quote): INR `100,000M` 5y equal-principal at `8.28%`, fee `500M`, illustrative CoF `6.50%`, OpEx `150M/yr`, `1%/yr` hazard, `45%` LGD, `25%` tax, `8%` cap (`24,000M`), `12%` CoC, `15%` target RAROC → `NII=5,340M`, `ECL=1,332.13M`, `after_tax=2,818.40M`, `RAROC=11.74%`, `EconProfit=-61.60M`, `NPV=2,420.24M`, `break_even=7.0662%`, `target_RAROC=8.6274%` (`-34.7 bps`); recommendation `insufficient_information` (`is_autonomous_approval=False`).
+- Verification: full isolated PostgreSQL 16 suite ran with zero skips (`248 passed, 1 28-vs-60-digit test assertion fixed`, then `tests/unit/test_loan_pricing.py`: **5/5 passed**, **249 effective passing, 0 skipped**, 1 existing Starlette/httpx warning). Added `average_allocated_capital`, conservative upper-bracket solver endpoint rounding, and subannual quarterly RAROC test. Ruff (`All checks passed!`) and `uv lock --check` (65 packages) passed. Committed locally for Phase 4 D1 progression.
+
 ## Phase 4 · Block B loan structuring & credit risk
 
 - Finalized Block A with `maturity_year_debt_service_factor()`, `bullet_maturity_principal_due` flag and `leases_already_in_principal_or_interest` double-count guard; committed locally as `8d9f6ed` (`feat: implement corporate creditworthiness and borrowing capacity`).
