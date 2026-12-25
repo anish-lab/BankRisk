@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 3 · Block D3 forecast & valuation API + worker integration
+
+- Finalized D2 on isolated PostgreSQL 16 (hardened idempotency-key conflict checks + savepoint-guarded concurrent persistence; **`229 passed, 0 skipped, 1 warning in 29.00s`**) and committed locally as `afe090d` (`feat: persist versioned financial forecasts and valuations`).
+- Added `backend/app/schemas/forecast_api.py`, `backend/app/services/forecast_valuation.py`, `backend/app/api/v1/forecasts.py` (registered in `api/v1/__init__.py`), `tests/unit/test_forecast_api.py`, and `docs/dashboard/FORECAST_VALUATION_HANDOFF.md`. Added `forecast_run_id`/`valuation_run_id` to `JobResult` in `backend/app/schemas/api.py`. Extended `backend/app/services/jobs.py` to execute `"forecast_run"` and `"valuation_run"` jobs through the existing PostgreSQL-backed `Worker` with lease fencing, cancellation boundaries, retry safety and atomic completion (no Redis/Celery, no DB migration required). Updated `docs/dashboard/API.md`.
+- Security & integrity: reuses HTTP-only JWT cookies, CSRF double-submit and RBAC (`viewer` read-only; `analyst`/`admin` mutate & enqueue); validates company/basis/currency/analysis-run compatibility server-side; strips private filesystem paths from API responses; preserves exact Decimal strings, `null` values, immutable snapshots and explicit disclosures (`cfads_proxy`, high-water funding exclusions, lease simplification, illustrative vs market-calibrated valuation).
+- Verification: full isolated PostgreSQL 16 suite passed **`231 passed, 0 skipped, 1 warning in 32.53s`**, plus added live PG worker lifecycle test (success, failed execution + retry, running cancellation with zero partial publication, `forecast_run_id`/`valuation_run_id` responses: **`3/3 passed`** in `tests/unit/test_forecast_api.py`, effective baseline **232 tests**). `alembic check`, Ruff and `uv lock --check` (65 packages) passed. Committed locally for D4 progression.
+
 ## Phase 3 · Block D2 forecast & valuation persistence
 
 - Finalized D1 (scenario suggestion shifting preserving manual precedence & provenance, Ind AS 116 lease consistency review marking ROU/lease-principal timing provisional, 20-cell Wipro WACC × `g` sensitivity) and committed locally as `6f47e07` (`feat: establish source-backed reference financial forecast`).

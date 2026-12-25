@@ -137,3 +137,11 @@ Verification on isolated PostgreSQL 16 matched 2,612 prepared fields and 3,218 a
 ## Phase 3H-5 · Frontend readiness
 
 The live OpenAPI schema declares session-cookie and CSRF security, the shared error envelope and typed job options. See the [frontend handoff](../../FRONTEND_HANDOFF.md) for integration, local login, startup, job polling and source-evidence handling. The development API and worker successfully processed the existing four-company corpus and returned representative responses for every financial endpoint. The 199-test regression suite remains passing.
+
+## Forecasting & Valuation APIs (Block D3)
+
+Added `/api/v1/forecasts/*` and `/api/v1/valuations/*` routes (`backend/app/api/v1/forecasts.py`, `backend/app/schemas/forecast_api.py`, `backend/app/services/forecast_valuation.py`) backed by migration `0004_forecast_valuation` and the existing PostgreSQL `ProcessingJob` worker (`job_type` values `"forecast_run"` and `"valuation_run"`).
+
+- **Auth/CSRF/RBAC:** `viewer` may read configurations, versions, readiness, runs, statements, scenarios, funding, sensitivity, reconciliation, valuation readiness and valuation outputs; `analyst`/`admin` may create configs, append versions and submit persistent `forecast_run`/`valuation_run` jobs (`202 Accepted` with `idempotency_key` conflict protection `409`).
+- **Disclosures & sanitization:** every response strips private local filesystem paths (`document_path`, `export_path`, `storage_path`), preserves `null` and exact decimal strings, and includes explicit disclosures for `cfads_proxy`, high-water funding exclusions, lease simplifications and illustrative vs market-calibrated valuations.
+- **Full endpoint table & workflow:** see [FORECAST_VALUATION_HANDOFF.md](FORECAST_VALUATION_HANDOFF.md).

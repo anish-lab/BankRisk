@@ -167,6 +167,8 @@ class JobResult(APIResponse):
     document_id: UUID | None = None
     extraction_snapshot_id: UUID | None = None
     analysis_run_id: UUID | None = None
+    forecast_run_id: UUID | None = None
+    valuation_run_id: UUID | None = None
 
 
 class JobResponse(APIResponse):

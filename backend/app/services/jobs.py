@@ -16,6 +16,10 @@ from backend.app.db.models import Document, ExtractionSnapshot, ProcessingJob, U
 from backend.app.extraction import extract
 from backend.app.schemas.jobs import JobOptions
 from backend.app.services.analysis import run_analysis
+from backend.app.services.forecast_valuation import (
+    execute_forecast_job,
+    execute_valuation_job,
+)
 from scripts.extract_report import annotate_rows
 from scripts.import_local_corpus import import_export_file
 
@@ -278,22 +282,33 @@ class Worker:
                 or actor.role not in ("analyst", "admin")
             ):
                 raise ValueError("Actor no longer authorized")
-            options = JobOptions.model_validate(job.payload_json or {})
-            document = db.get(Document, job.document_id) if job.document_id else None
-            if job.job_type == "extract" and document is None:
-                raise ValueError("Document required")
-            if job.job_type not in (
-                "extract",
-                "prepare",
-                "validate",
-                "pipeline",
-                "peer_compare",
-            ):
-                raise ValueError("Unsupported job type")
-            actor_id, job_type = actor.id, job.job_type
-            company_name = document.company.legal_name if document else None
-            snapshot = _latest_snapshot(db, document.id) if document else None
-            job.progress = 10
+            raw_payload = job.payload_json or {}
+            if job.job_type in ("forecast_run", "valuation_run"):
+                actor_id, job_type = actor.id, job.job_type
+                job.progress = 15
+                fv_mode = True
+            else:
+                fv_mode = False
+                options = JobOptions.model_validate(raw_payload)
+                document = db.get(Document, job.document_id) if job.document_id else None
+                if job.job_type == "extract" and document is None:
+                    raise ValueError("Document required")
+                if job.job_type not in (
+                    "extract",
+                    "prepare",
+                    "validate",
+                    "pipeline",
+                    "peer_compare",
+                ):
+                    raise ValueError("Unsupported job type")
+                actor_id, job_type = actor.id, job.job_type
+                company_name = document.company.legal_name if document else None
+                snapshot = _latest_snapshot(db, document.id) if document else None
+                job.progress = 10
+
+        if fv_mode:
+            self._execute_fv(claim, actor_id, job_type, raw_payload)
+            return
 
         company_ids = options.company_ids
         if document:
@@ -337,6 +352,33 @@ class Worker:
                 before_commit=finalize,
                 **parameters,
             )
+
+    def _execute_fv(self, claim, actor_id, job_type, raw_payload):
+        def finalize_fv(db, entity):
+            job = owned_job(db, claim)
+            key = (
+                "forecast_run_id" if job_type == "forecast_run" else "valuation_run_id"
+            )
+            _complete(job, {key: str(entity.id)}, database_now(db))
+
+        with self.factory() as db:
+            if job_type == "forecast_run":
+                execute_forecast_job(
+                    db,
+                    config_id=UUID(raw_payload["config_id"]),
+                    request_data=raw_payload["request"],
+                    actor_id=actor_id,
+                    idempotency_key=f"worker:{claim.job_id}",
+                    before_commit=finalize_fv,
+                )
+            else:
+                execute_valuation_job(
+                    db,
+                    request_data=raw_payload["request"],
+                    actor_id=actor_id,
+                    idempotency_key=f"worker:{claim.job_id}",
+                    before_commit=finalize_fv,
+                )
 
     def run_once(self):
         claim = claim_job(self.factory, self.lease_seconds)
