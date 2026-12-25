@@ -1,0 +1,72 @@
+import type { Basis, Decimal } from './api';
+
+export const human = (text: string) =>
+  text.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+export const dateLabel = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date.slice(0, 10) + 'T00:00:00Z'));
+export const fiscalYear = (date: string) => `FY${date.slice(0, 4)}`;
+export const basisKey = (basis: Basis) =>
+  JSON.stringify([basis.scope, basis.standard, basis.currency]);
+export const basisLabel = (basis: Basis) =>
+  `${human(basis.scope)} · ${basis.standard ?? 'Standard unconfirmed'} · ${basis.currency}`;
+export const monetaryScale = (currency: string) => (currency === 'INR' ? 7 : 6);
+export const moneyUnit = (currency: string) =>
+  currency === 'INR' ? '₹ crore' : `${currency} million`;
+
+// Exact display rounding of Decimal strings. The original value is retained in evidence.
+export function formatDecimal(
+  value: Decimal | undefined,
+  scale = 0,
+  digits = 2,
+  locale = 'en-IN'
+): string {
+  if (value == null) return '—';
+  const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(value);
+  if (!match) return value;
+  const [, sign, whole, fraction = '', exponent = '0'] = match;
+  const power = Number(exponent) - fraction.length - scale + digits;
+  if (Math.abs(power) > 1000) return value;
+  let magnitude = BigInt(whole + fraction);
+  if (power >= 0) magnitude *= 10n ** BigInt(power);
+  else {
+    const divisor = 10n ** BigInt(-power);
+    magnitude = (magnitude + divisor / 2n) / divisor;
+  }
+  const factor = 10n ** BigInt(digits);
+  const integer = new Intl.NumberFormat(locale).format(magnitude / factor);
+  const decimals = digits
+    ? '.' + String(magnitude % factor).padStart(digits, '0')
+    : '';
+  return (
+    (sign === '-' && BigInt(whole + fraction) !== 0n ? '−' : '') +
+    integer +
+    decimals
+  );
+}
+
+export function formatExactAmount(value: Decimal, currency?: string) {
+  if (value == null) return '—';
+  const parts = /^[+-]?\d+(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(value);
+  if (!parts) return value;
+  const digits = Math.max(0, (parts[1]?.length ?? 0) - Number(parts[2] ?? 0));
+  if (digits > 100 || Math.abs(Number(parts[2] ?? 0)) > 100) return value;
+  return formatDecimal(
+    value,
+    0,
+    digits,
+    currency === 'INR' ? 'en-IN' : 'en-US'
+  );
+}
+
+export function formatRatio(value: Decimal, unit: string) {
+  if (value == null) return '—';
+  return (
+    formatDecimal(value, unit === 'percent' ? -2 : 0) +
+    (unit === 'percent' ? '%' : ['ratio', 'multiple'].includes(unit) ? '×' : '')
+  );
+}

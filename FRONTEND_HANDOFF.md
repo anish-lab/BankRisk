@@ -16,7 +16,7 @@ Base URL `http://localhost:8000/api/v1`. The interactive documentation is at [ht
 | Financial dashboard | Under `/analysis-runs/{run_id}`: `statements`, `validations`, `ratios`, `working-capital`, `cash-flow`, `trends`, `financial-risk-warnings`, `data-quality-warnings`, `peer-comparisons` |
 | Drill into results | `GET /analysis-runs/{run_id}/calculations/{result_id}` and `GET /analysis-runs/{run_id}/source-evidence?observation_id=…` |
 
-Responses use JSON and UUID identifiers. Page responses expose `items`, `total`, `limit`, and `offset`. Use the selected run ID for every financial request. Analysis filters include `company_id`, `period_end`, `scope`, `currency`, `standard`, `status`, and `metric_code`; trends additionally accept `kind`. Filter and order using the server contract. Use `standard=UNCONFIRMED` for unknown accounting standards.
+Responses use JSON and UUID identifiers. Page responses expose `items`, `total`, `limit`, and `offset`. Use the selected run ID for every financial request. Analysis filters include `company_id`, `period_end`, `scope`, `currency`, `standard`, `status`, and `metric_code`. The frontend reads basis-filtered trends and selects the existing result `kind` locally because the current endpoint rejects the `kind` query parameter. Use `standard=UNCONFIRMED` for unknown accounting standards.
 
 ### Authentication and errors
 
@@ -38,9 +38,9 @@ Upload a supported PDF/XLSX, then submit `{"job_type":"pipeline","document_id":"
 
 Use the result envelope's `id` to fetch a calculated result and its formula, input values, method version and observation IDs. Look up those observation IDs in `/source-evidence`. Display original reported label, amount, PDF page or spreadsheet cell, document name and hash, reporting basis, source check and correction history. Match document hashes to the document listing. The current API returns evidence metadata and keeps the underlying PDF/XLSX files local; an embedded source-file viewer would require a separately authorized file-serving endpoint.
 
-## Recommended frontend structure
+## Frontend workspace
 
-Use React, TypeScript and Vite with a typed API client generated from OpenAPI. Organize routes into sign-in, companies/reports, processing, and run-based financial views. Use a shared query/cache layer for reads, polling and invalidation after mutations. Keep run ID and basis filters in route/search state, with shared decimal formatting, status badges, empty/error states, and a source-evidence detail panel. Preserve server-supplied statuses and calculation methodology.
+The React/TypeScript workspace keeps view, company, period, basis and run in the URL. `financial-views.tsx` contains the statement, ratio, working capital/cash flow and trend views. `review-views.tsx` contains validation, risk/data quality and peer reviews. `operations.tsx` contains documents, processing, company coverage and run history. The panes reuse the typed client, Decimal formatting and evidence drawer. Report workflows use the existing backend permission checks and client-side role visibility. The frontend has no registration form.
 
 Known limitations include uncertain and missing extraction fields, unconfirmed standards, the small four-company peer set, OCR/presentation confirmation needs, and cooperative cancellation. Imported historical reference figures are independent of extraction. Financial warnings are configurable screening signals. Fresh uploads may yield provisional results until reviewed. Production multi-tenant isolation, server-side JWT revocation and distributed login rate limiting remain future deployment work.
 
@@ -73,3 +73,15 @@ $admin.GetNetworkCredential().Password
 ```
 
 This account is for local development. User sessions expire and should be renewed at sign-in after API restart when a persistent JWT secret has not been configured.
+
+### Optional local demo session
+
+With the local development API running and port 5173 free, explicitly start the demo from the repository root:
+
+```powershell
+& .\scripts\start_frontend_demo.ps1 -Provision
+```
+
+First-time provisioning uses the existing local administrator and backend registration to create an active viewer. The randomly generated credential is stored in a Windows user-encrypted file under ignored `data/runtime/`. On later starts, omit `-Provision`. Keep this account in the viewer role.
+
+Open `http://localhost:5173`. The opt-in Vite development server signs in a fresh browser session through the local API and forwards its normal session and CSRF cookies only for an active viewer. It accepts the exact localhost origin and loopback connections. Existing sessions can continue as usual. Normal `rtk proxy npm --prefix frontend run dev` starts with demo disabled. Production builds and preview have no demo endpoint.

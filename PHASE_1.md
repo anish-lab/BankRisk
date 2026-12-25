@@ -1,8 +1,8 @@
 # Phase 1 · Financial Data Foundation
 
-## Current status · Milestone 3, Stage 3H-5
+## Current status · Milestone 3, Stage 3H-6
 
-Phase 3H-4 is approved and committed locally as `c22e155`. Phase 3H-5 verified the live API/worker and all nine financial result endpoints against the migrated development database with original reports preserved. OpenAPI now identifies cookie/CSRF authentication, typed error responses and job options. All 199 regression tests passed. See [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md) for startup and client integration. Await approval before committing 3H-5 or beginning frontend implementation.
+Phase 3H-5 was approved and committed locally as `225763c` after 199 regression tests passed. Phase 3H-6 completes the [company research workspace](frontend/DESIGN_SYSTEM.md) using the live API and worker. Six frontend tests, TypeScript and the production build passed. Chrome verified analyst research at 1440×900 and 1280×800, read-only demo access, and an authorized report upload-to-analysis workflow. The Phase 3H-6 commit and Phase 3I await approval.
 
 ## Stage 3H-4 baseline
 
