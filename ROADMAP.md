@@ -37,5 +37,6 @@
 | Phase 4, Block D3 | Corporate Banking Workspace & print-ready Credit Memorandum (frontend) | Complete, committed locally (`6f35cac`) |
 | Phase 4, Block D4 | Final browser, monetary-unit, credit calculation and memorandum verification | Complete and approved |
 | Phase 5, Block A | Bounded corporate deal search, hard constraints and feasible Pareto alternatives | Complete and approved |
+| Phase 5, Block B | Counterfactual credit diagnostics, bounded deal changes and operational reforecasts | Complete and approved |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

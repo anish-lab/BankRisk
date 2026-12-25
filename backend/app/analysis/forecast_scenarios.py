@@ -239,6 +239,7 @@ def compare_scenarios(
     *,
     opening_overrides: Mapping[str, Input] | None = None,
     minimum_cash: Sequence[Decimal] | None = None,
+    monetary_quantum: Decimal = Decimal("0.01"),
 ) -> tuple[ScenarioResult, ...]:
     if not scenarios or len({scenario.name for scenario in scenarios}) != len(
         scenarios
@@ -248,7 +249,7 @@ def compare_scenarios(
         raise ValueError("Comparison scenarios must share the same forecast horizon")
     outputs = []
     for scenario in scenarios:
-        model = _run(history, scenario, opening_overrides)
+        model = _run(history, scenario, opening_overrides, monetary_quantum)
         funding = funding_requirements(model, minimum_cash)
         outputs.append(
             ScenarioResult(
@@ -262,12 +263,13 @@ def compare_scenarios(
     return tuple(outputs)
 
 
-def _run(history, scenario, opening_overrides):
+def _run(history, scenario, opening_overrides, monetary_quantum=Decimal("0.01")):
     return forecast(
         history,
         scenario.annual,
         opening_overrides=opening_overrides,
         use_suggestions=scenario.use_suggestions,
+        monetary_quantum=monetary_quantum,
     )
 
 

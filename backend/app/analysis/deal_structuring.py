@@ -836,6 +836,48 @@ def _alternatives(
     )
 
 
+def evaluate_deal(
+    request: DealSearch,
+    terms: LoanTerms,
+    *,
+    collateral_share: Amount | None = None,
+) -> DealCandidate:
+    """Evaluate one proposal against the same hard constraints as a grid point."""
+    if (
+        terms.origination_date != request.origination_date
+        or terms.monetary_quantum != request.monetary_quantum
+    ):
+        raise ValueError(
+            "Deal terms must match the assessment date and monetary quantum"
+        )
+    return evaluate_deal_point(
+        request,
+        (
+            terms.principal,
+            terms.annual_interest_rate,
+            terms.tenure_months,
+            terms.frequency,
+            terms.structure,
+            terms.grace_periods,
+            terms.upfront_fee,
+            terms.annual_commitment_fee,
+            collateral_share,
+        ),
+    )
+
+
+def evaluate_deal_point(
+    request: DealSearch, values: tuple, *, ordinal: int = 1
+) -> DealCandidate:
+    """Evaluate one grid point, preserving diagnostics for incompatible terms."""
+    if values[-1] is not None and not ZERO <= values[-1] <= ONE:
+        raise ValueError("Collateral allocation share must be between zero and one")
+    with localcontext() as ctx:
+        ctx.prec = 60
+        ctx.rounding = ROUND_HALF_EVEN
+        return _evaluate(request, ordinal, values)
+
+
 def search_deals(request: DealSearch) -> DealSearchResult:
     """Evaluate a deterministic prefix of the discrete grid and select feasible trade-offs."""
     with localcontext() as ctx:
