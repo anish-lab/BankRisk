@@ -46,11 +46,13 @@ import {
 import { PeerView, RiskView, ValidationView } from './review-views';
 import { DocumentsView, WorkspaceView } from './operations';
 import { ModelingView } from './modeling';
+import { CorporateBankingView } from './credit';
 import { readView, views } from './research';
 import type { ResearchContext, View } from './research';
 import './styles.css';
 import './screens.css';
 import './modeling.css';
+import './credit.css';
 
 declare const __BANKRISK_DEMO__: boolean;
 
@@ -509,7 +511,8 @@ function Workspace({
         </div>
       </header>
       <main className="workspace">
-        <nav className="context" aria-label="Analysis selection">
+        {view !== 'credit' && (
+          <nav className="context" aria-label="Analysis selection">
           <Select
             label="Company"
             value={activeCompany?.id ?? ''}
@@ -576,6 +579,7 @@ function Workspace({
             </button>
           </div>
         </nav>
+        )}
         {error && (
           <div className="error-banner" role="alert">
             {error}
@@ -586,7 +590,7 @@ function Workspace({
           <Empty>Loading workspace…</Empty>
         ) : (
           <>
-            {activeCompany && (
+            {activeCompany && view !== 'credit' && (
               <div className="company-heading">
                 <div>
                   <h1>{activeCompany.legal_name}</h1>
@@ -629,6 +633,17 @@ function Workspace({
               <ModelingView
                 key={`${activeCompany?.id ?? 'none'}/${basis ? basisKey(basis) : 'none'}`}
                 company={activeCompany}
+                user={user}
+                basis={basis}
+                period={period}
+                analysisRunId={runId}
+              />
+            ) : view === 'credit' ? (
+              <CorporateBankingView
+                key={`credit-${activeCompany?.id ?? 'none'}`}
+                company={activeCompany}
+                companies={companies}
+                onSelectCompany={setCompanyId}
                 user={user}
                 basis={basis}
                 period={period}

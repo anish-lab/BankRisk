@@ -203,6 +203,7 @@ def _pack_config_sections(
     risk_and_collateral: Any | None,
     economics: Any | None,
     scenarios: list[str],
+    amount_unit: str,
     lease_accounting_provisional: bool,
 ) -> dict[str, Any]:
     if thresholds:
@@ -216,6 +217,7 @@ def _pack_config_sections(
         else {}
     )
     # Persist non-core orchestration options cleanly inside existing JSON columns without schema changes.
+    sched_dict["_amount_unit"] = amount_unit
     if borrowing_input is not None:
         sched_dict["_borrowing_input"] = borrowing_input.model_dump(mode="json")
     if direct_metrics:
@@ -269,6 +271,7 @@ def create_credit_config_from_request(
         risk_and_collateral=req.risk_and_collateral,
         economics=req.economics,
         scenarios=req.scenarios,
+        amount_unit=req.amount_unit,
         lease_accounting_provisional=req.lease_accounting_provisional,
     )
     return create_credit_config(
@@ -319,6 +322,7 @@ def append_credit_config_version_from_request(
         risk_and_collateral=req.risk_and_collateral,
         economics=req.economics,
         scenarios=req.scenarios,
+        amount_unit=req.amount_unit,
         lease_accounting_provisional=req.lease_accounting_provisional,
     )
     return append_credit_config_version(
@@ -442,6 +446,7 @@ def compute_credit_readiness(
         config_sha256=ver.config_sha256,
         basis=basis,
         period_end=cfg.period_end,
+        amount_unit=sched_json.get("_amount_unit", "units"),
         ready_for_full_assessment=len(missing) == 0,
         has_analysis_run=ver.analysis_run_id is not None,
         has_forecast_run=ver.forecast_run_id is not None,
@@ -947,6 +952,9 @@ def build_evidence_envelope(
             "config_id": str(ver.config_id),
             "config_version": ver.version,
             "config_sha256": ver.config_sha256,
+            "amount_unit": (ver.existing_debt_schedule_json or {}).get(
+                "_amount_unit", "units"
+            ),
             "analysis_run_id": str(ver.analysis_run_id)
             if ver.analysis_run_id
             else None,

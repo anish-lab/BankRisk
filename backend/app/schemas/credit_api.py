@@ -23,6 +23,7 @@ from backend.app.analysis.loan_structuring import (
 from backend.app.schemas.api import APIRequest, APIResponse, ExactDecimalStr
 
 Scope = Literal["consolidated", "standalone"]
+AmountUnit = Literal["units", "thousands", "millions", "crores", "billions"]
 InputProvenance = Literal[
     "sourced_contractual",
     "hypothetical_assumption",
@@ -217,6 +218,7 @@ class CreditConfigCreateRequest(APIRequest):
     risk_and_collateral: RiskAndCollateralPayload | None = None
     economics: EconomicsPayload | None = None
     scenarios: list[str] = Field(default_factory=list, max_length=8)
+    amount_unit: AmountUnit = "units"
     lease_accounting_provisional: bool = False
     change_reason: str = Field(
         default="Initial credit configuration", min_length=1, max_length=1024
@@ -235,6 +237,7 @@ class CreditConfigVersionCreateRequest(APIRequest):
     risk_and_collateral: RiskAndCollateralPayload | None = None
     economics: EconomicsPayload | None = None
     scenarios: list[str] = Field(default_factory=list, max_length=8)
+    amount_unit: AmountUnit = "units"
     lease_accounting_provisional: bool = False
     change_reason: str = Field(min_length=1, max_length=1024)
 
@@ -259,6 +262,7 @@ class CreditConfigVersionResponse(APIResponse):
     risk_and_collateral: dict[str, Any]
     economics: dict[str, Any]
     scenarios: list[dict[str, Any]]
+    amount_unit: AmountUnit = "units"
     change_reason: str
     created_by: UUID | None = None
     created_at: datetime
@@ -284,6 +288,7 @@ class CreditReadinessResponse(APIResponse):
     config_sha256: str
     basis: dict[str, Any]
     period_end: date
+    amount_unit: AmountUnit = "units"
     ready_for_full_assessment: bool
     has_analysis_run: bool
     has_forecast_run: bool

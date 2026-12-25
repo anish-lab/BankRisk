@@ -120,3 +120,7 @@ uv run --locked alembic upgrade head
 uv run --locked uvicorn backend.app.main:create_app --factory --port 8000
 uv run --locked python -m backend.app.worker
 ```
+
+## Phase 4 D3 Frontend Implementation Notes
+
+Implemented in `frontend/src/credit-api.ts`, `frontend/src/credit.tsx`, `frontend/src/credit-memo.tsx`, and `frontend/src/credit.css` (registered as `Corporate banking` tab in `research.tsx`/`main.tsx`). Note exact `CreditRecommendation` JSON field names: `supporting_reasons`, `binding_constraints`, `failed_affordability_conditions`, `pricing_shortfalls`, `material_missing_inputs`, `potential_mitigations`, and `required_followup` (`is_autonomous_approval` is always `false`). Version saves carry forward `existing_debt_schedule._borrowing_input` and `_direct_metrics` so loan-rate edits never drop borrowing-capacity inputs.

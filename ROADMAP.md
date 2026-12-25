@@ -33,6 +33,7 @@
 | Phase 4, Block B | Loan structuring, amortization, borrower affordability & credit risk/ECL | Complete, committed locally (`7109c2b`) |
 | Phase 4, Block C | Bank profitability, RAROC, risk-based pricing & credit recommendations | Complete, committed locally (`e796463`) |
 | Phase 4, Block D1 | PostgreSQL persistence for corporate banking credit assessments | Complete, committed locally (`acc6f16`) |
-| Phase 4, Block D2 | Corporate banking FastAPI endpoints, orchestration service & worker integration | Implemented locally, awaiting review |
+| Phase 4, Block D2 | Corporate banking FastAPI endpoints, orchestration service & worker integration | Complete, committed locally (`ffb1b25`) |
+| Phase 4, Block D3 | Corporate Banking Workspace & print-ready Credit Memorandum (frontend) | Implemented locally, awaiting review |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

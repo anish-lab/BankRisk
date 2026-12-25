@@ -206,6 +206,7 @@ button {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
+  background-image: none;
   padding: 0 28px 0 10px;
   border: 1px solid #ccd2c8;
   background: var(--surface);

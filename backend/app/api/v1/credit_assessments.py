@@ -88,6 +88,9 @@ def _version_response(ver: CreditConfigVersion) -> CreditConfigVersionResponse:
         risk_and_collateral=sanitize_evidence(ver.risk_and_collateral_json),
         economics=sanitize_evidence(ver.economics_json),
         scenarios=sanitize_evidence(ver.scenarios_json),
+        amount_unit=(ver.existing_debt_schedule_json or {}).get(
+            "_amount_unit", "units"
+        ),
         change_reason=ver.change_reason,
         created_by=ver.created_by,
         created_at=ver.created_at,

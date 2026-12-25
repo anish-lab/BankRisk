@@ -1,0 +1,543 @@
+/* Institutional Corporate Banking Workspace & Print-Ready Credit Memorandum (Phase 4 D3) */
+.credit-shell {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.credit-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.credit-header-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.credit-header h1 {
+  font-size: 20px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.credit-workspace-tag {
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green);
+  background: var(--green-soft);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+.credit-header-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.credit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.credit-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-end;
+}
+
+.credit-selectors label,
+.credit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 550;
+  color: var(--subtle);
+}
+
+.credit-selectors select,
+.credit-form input,
+.credit-form select,
+.credit-form textarea {
+  padding: 4px 8px;
+  border: 1px solid #ccd2c8;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  border-radius: var(--radius);
+}
+
+.credit-selectors select {
+  height: 30px;
+  min-width: 145px;
+  max-width: 260px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23285e48' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  padding-right: 26px;
+}
+
+.credit-input-hint {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--green);
+}
+
+.credit-version-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.credit-version-strip strong {
+  color: var(--ink);
+}
+
+.version-mismatch-banner {
+  padding: 7px 12px;
+  border: 1px solid #dfd0a8;
+  border-left: 3px solid var(--amber);
+  background: #fbf3e3;
+  font-size: 11.5px;
+  color: #5f4211;
+  border-radius: var(--radius);
+}
+
+.credit-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.credit-subtabs button {
+  padding: 6px 11px;
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--subtle);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.credit-subtabs button.active {
+  color: var(--green);
+  border-bottom-color: var(--green);
+  font-weight: 600;
+}
+
+.credit-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.credit-kpi {
+  padding: 8px 11px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 2px;
+}
+
+.credit-kpi small {
+  font-size: 10px;
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.credit-kpi strong {
+  font-size: 14.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.credit-kpi span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.credit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.9fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .credit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.credit-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.credit-panel h3 {
+  font-size: 12.5px;
+  font-weight: 620;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.credit-panel h4 {
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--muted);
+  margin: 10px 0 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.credit-details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+}
+
+.credit-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  padding: 2px 0;
+}
+
+.credit-details[open] summary {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.credit-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 10px;
+}
+
+.credit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.credit-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+  border: 1px solid #ccd2c8;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.credit-btn.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.credit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prov-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.prov-badge.contractual {
+  background: var(--green-soft);
+  border-color: #b7cfc3;
+  color: var(--green);
+}
+
+.prov-badge.hypothetical {
+  background: #fbf3e3;
+  border-color: #dfd0a8;
+  color: #7c5618;
+}
+
+.prov-badge.unavailable {
+  background: #f4f1ee;
+  border-color: #d7d0ca;
+  color: var(--subtle);
+}
+
+.rec-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--amber);
+  background: #fbf7ef;
+  font-size: 12px;
+  border-radius: var(--radius);
+}
+
+.rec-banner.alert {
+  border-left-color: #9e3529;
+  background: #f9ecea;
+}
+
+.rec-banner.ok {
+  border-left-color: var(--green);
+  background: var(--green-soft);
+}
+
+.credit-list {
+  margin: 4px 0 0 16px;
+  padding: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: grid;
+  gap: 3px;
+}
+
+.credit-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.credit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.credit-table th,
+.credit-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.credit-table th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--subtle);
+  background: #faf9f6;
+}
+
+.credit-table tr.subtotal td {
+  font-weight: 620;
+  background: #faf9f6;
+  border-top: 1px solid #cdd2c9;
+}
+
+.credit-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wf-track {
+  position: relative;
+  height: 11px;
+  background: #f2efe9;
+  min-width: 90px;
+}
+
+.wf-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--green);
+}
+
+.wf-bar.neg {
+  background: #9e3529;
+}
+
+.wf-bar.total {
+  background: #23352e;
+}
+
+.credit-radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.credit-radio-row label {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+
+.credit-sched-input {
+  width: 100%;
+  min-width: 88px;
+  padding: 3px 6px !important;
+  font-size: 11.5px !important;
+}
+
+/* Credit Memorandum (screen + A4 print) */
+.memo-doc {
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 24px 30px;
+  color: #1f2421;
+  font-size: 11.5px;
+  line-height: 1.42;
+  max-width: 920px;
+}
+
+.memo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #204133;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.memo-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2421;
+  margin: 0 0 3px;
+}
+
+.memo-section {
+  margin-bottom: 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.memo-section h3 {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #204133;
+  border-bottom: 1px solid #d8d3ca;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+}
+
+.memo-kv {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px 14px;
+  font-size: 11.5px;
+}
+
+.memo-kv dt {
+  color: #666c68;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.memo-kv dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm 12mm 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .masthead,
+  .topbar,
+  .context,
+  .company-heading,
+  .research-tabs,
+  .workspace-footer,
+  .credit-header,
+  .credit-toolbar,
+  .credit-subtabs,
+  .version-mismatch-banner,
+  .job-banner,
+  .error-banner,
+  .no-print {
+    display: none !important;
+  }
+  .workspace {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .credit-shell {
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .memo-doc {
+    border: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    font-size: 9.5pt;
+  }
+  .memo-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 11pt;
+  }
+  .credit-table {
+    font-size: 8.5pt;
+  }
+  .credit-table th,
+  .credit-table td {
+    padding: 3px 5px;
+  }
+}

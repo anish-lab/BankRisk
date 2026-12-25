@@ -1,6 +1,18 @@
 # BankRisk project memory
 
-## Phase 4 · Block D2 corporate banking API & worker integration (uncommitted)
+## Phase 4 · Block D3 Corporate Banking Workspace & Credit Memorandum (uncommitted)
+
+- Committed D2 locally as `ffb1b25` (`feat: integrate corporate credit assessment API and workers`; **256 passed, 0 skipped**).
+- Added native React 19 / TypeScript 7 Corporate Banking tab preserving BankRisk's warm off-white / forest-green / charcoal aesthetic (zero new dependencies, zero JS financial formulas, zero hardcoded company values):
+  - `frontend/src/credit-api.ts` (typed client + exact decimal-string `percentToDecimal`/`decimalToPercent`, `formatPercentValue`, `formatBpsDiff`, `provenanceBadgeLabel`).
+  - `frontend/src/credit.tsx` (7 sub-tabs: `Overview`, `Borrower assessment`, `Loan setup & schedule`, `Affordability`, `Credit risk`, `Profitability & pricing`, `Credit memo`; pinned version badge, job poll/cancel/retry, percentage-friendly inputs, exclusive manual LGD vs collateral radio, inline SVG amortization chart, waterfall bars, `Unavailable` for `null`, viewer read-only enforcement).
+  - `frontend/src/credit-memo.tsx` + `frontend/src/credit.css` (deterministic 11-section A4 print-ready Credit Memorandum with `window.print()`, `@media print` hiding app chrome/nav, lineage IDs, and zero approval claims).
+  - Wired into `frontend/src/research.tsx`, `frontend/src/main.tsx`, and added banking acronyms (`RAROC`, `DSCR`, `PD`, `LGD`, `EAD`, `ECL`, `NII`, `NIM`, `CoF`, `CoC`, `bps`, `IFRS`, `Basel`) to `frontend/src/format.ts`.
+  - Added `frontend/tests/credit.test.mjs` (3 pure conversion/unavailable/provenance tests).
+- **Bugs caught & fixed during live browser QA**: aligned `CreditRecommendationPayload` field names with backend Pydantic (`supporting_reasons`, `binding_constraints`, `failed_affordability_conditions`, `pricing_shortfalls`, `material_missing_inputs`, `potential_mitigations`, `required_followup`) fixing a `credit-memo.tsx` crash; carried `_borrowing_input`/`_direct_metrics` across version saves so `v1→v3` keeps all `21` hypothetical assumptions; removed `?? '0'` fallback on economic profit waterfall.
+- **Verification**: `npm run lint` (**0 errors**), `npm test` (**13/13 passed**), `npm run build` (**984ms**). Live browser QA on isolated PostgreSQL 16 (`bankrisk_p4d3_live`, `:8001` API, worker, `:5174` Vite, Wipro consolidated Ind AS FY2025 + hypothetical INR `100,000M` facility) verified all 7 tabs, `v1→v2` worker run (`8.28%` RAROC `11.74%` → `9.00%` RAROC `18.49%`), `v1→v3` provenance preservation (`21` hypothetical), 11-section Credit Memorandum (`0` console errors), `1440×900` & `1280×800` zero horizontal overflow, and Viewer read-only disabled controls. Screenshots saved under ignored `data/frontend-review/d3-*.png`; temp DB dropped and daemons stopped. Left **uncommitted** for review.
+
+## Phase 4 · Block D2 corporate banking API & worker integration
 
 - Committed D1 locally as `acc6f16` (`feat: persist versioned corporate banking assessments`; **253 passed, 0 skipped**).
 - Added `backend/app/schemas/credit_api.py` (strict Pydantic contracts, `ExactDecimalStr`, provenance tags `sourced_contractual`/`hypothetical_assumption`/`user_supplied`), `backend/app/services/credit_assessment.py` (orchestrating Blocks A–C + D1 persistence without duplicating formulas or holding DB locks during compute), `backend/app/api/v1/credit_assessments.py` (registered in `api/v1/__init__.py`), and `credit_assessment_run_id` on `JobResult` in `backend/app/schemas/api.py`. Extended `backend/app/services/jobs.py` with `"credit_assessment_run"` reusing lease fencing, cancellation, bounded retry, and atomic completion. No schema migrations or new dependencies.

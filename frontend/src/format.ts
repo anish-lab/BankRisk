@@ -21,6 +21,19 @@ const ACRONYMS: Record<string, string> = {
   pat: 'PAT',
   pbt: 'PBT',
   eps: 'EPS',
+  raroc: 'RAROC',
+  dscr: 'DSCR',
+  pd: 'PD',
+  lgd: 'LGD',
+  ead: 'EAD',
+  ecl: 'ECL',
+  nii: 'NII',
+  nim: 'NIM',
+  cof: 'CoF',
+  coc: 'CoC',
+  bps: 'bps',
+  ifrs: 'IFRS',
+  basel: 'Basel',
 };
 
 export const human = (text: string) =>
