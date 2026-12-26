@@ -26,7 +26,6 @@ from backend.app.analysis.loan_structuring import (
     debt_service_ratios,
 )
 from backend.app.analysis.portfolio_risk import (
-    ExposureKind,
     Facility,
     FacilityRisk,
     Fraction,
@@ -37,6 +36,7 @@ from backend.app.analysis.portfolio_risk import (
     PortfolioRequest,
     PortfolioResult,
     PortfolioSlice,
+    SliceKind,
     Status,
     _exposure,
     _loss_coverage,
@@ -381,7 +381,7 @@ class LossContribution(Contract):
 
 class SliceKey(Contract):
     basis: MonetaryBasis
-    kind: ExposureKind
+    kind: SliceKind
     converted: bool
 
 
@@ -998,7 +998,8 @@ def _slices(portfolio):
         if portfolio is None
         else {
             SliceKey(basis=view.money, kind=view.kind, converted=view.converted): view
-            for view in (*portfolio.native, *portfolio.converted)
+            for view in (*portfolio.native, *portfolio.converted, portfolio.pro_forma)
+            if view is not None
         }
     )
 
@@ -1300,6 +1301,11 @@ def _execute(request, scenario, baseline_result=None):
                     )
                     for view in result.converted
                 ),
+                "pro_forma": _flag_unknown_draw(
+                    result.pro_forma, unknown_draws, portfolio.concentration_measure
+                )
+                if result.pro_forma
+                else None,
             }
         )
     baseline_view = _slices(baseline_result.portfolio) if baseline_result else {}

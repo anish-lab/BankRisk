@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 6 · Block C corporate lending allocation optimization
+
+- Approved Block B committed locally as `3d3fabd`. Its 35 focused tests passed at approval. The utilization fixture reconciles 80 outstanding plus 40 undrawn at 50% CCF to EAD 100. Drawing 20 leaves 100 outstanding and 20 undrawn, producing EAD 110.
+- Added `backend/app/analysis/portfolio_optimization.py`, independent tests and [portfolio optimization methodology](docs/analysis/PORTFOLIO_OPTIMIZATION.md). Reuses compatible portfolio, credit, pricing, affordability and stress results. The pro forma result preserves existing and proposed classifications. Gross commitment budget, net funding, EAD, capital and scope-specific hard constraints remain separate. Discrete pruning is counted, and Pareto ranking excludes incomplete candidates and separates incompatible pricing windows.
+- Independent fully specified benchmark selected 500 IT / 500 manufacturing with expected loss 7, profit 20 and RAROC about 13.33% on 150 capital-years. The 600/400 proposal fails the EL cap at 7.6. A required adverse IT shock rules out 500/500 at stressed EL 7.5 and selects 400/600 at stressed EL 6.8 and profit 19.
+- The ignored four-company reference retains 100% existing IT services concentration and Wipro’s missing risk evidence. IT-only lending keeps concentration at 100%. Two explicitly synthetic non-IT loans lower IT to 50%, with ₹9.6 crore known loss and 95% EAD coverage. No complete loss or unconditional feasible allocation was inferred. The separate synthetic and reference result files are ignored under `data/analysis/portfolio/`.
+- Verification passed 65 focused optimization, portfolio, stress and deal tests. The full PostgreSQL 16.16 regression passed 357 tests with zero failures or skips and the existing Starlette/httpx warning. Ruff and dependency-lock checks passed. The unchanged 22-test frontend baseline was reused. Removed `bankrisk_p6c_verify` and confirmed the development database remained present. Approval review passed 50 focused tests and independently confirmed only 11 of 121 budget-grid pairs sum to the required 1,000 deployment. Approved for local commit.
+
 ## Phase 6 · Block B economic and portfolio stress
 
 - Approved Block A committed locally as `0f85181`. Targeted review confirmed facility and group deduplication, currency/scale isolation, loss-horizon compatibility, capital-year RAROC, seasoned pricing limitations and incomplete policy treatment for unknown classifications.

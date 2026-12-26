@@ -33,6 +33,7 @@ Nonnegative = Annotated[Amount, Field(ge=0, allow_inf_nan=False)]
 Fraction = Annotated[Amount, Field(ge=0, le=1, allow_inf_nan=False)]
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
 ExposureKind = Literal["contractual", "hypothetical"]
+SliceKind = Literal["contractual", "hypothetical", "pro_forma"]
 ExposureMeasure = Literal["committed", "outstanding", "undrawn", "ead"]
 Dimension = Literal[
     "borrower", "group", "sector", "geography", "currency", "security", "maturity"
@@ -282,12 +283,19 @@ class PortfolioRequest(Contract):
     top_n: int = Field(default=2, ge=1)
     risk_horizon: RiskHorizon = Field(default_factory=RiskHorizon)
     conversion: Conversion | None = None
+    pro_forma_basis: MonetaryBasis | None = None
     limits: tuple[PolicyLimit, ...] = ()
     large_repayment_threshold: Nonnegative | None = None
     large_repayment_basis: MonetaryBasis | None = None
 
     @model_validator(mode="after")
     def validate_inventory(self):
+        if self.pro_forma_basis and any(
+            item.money != self.pro_forma_basis for item in self.facilities
+        ):
+            raise ValueError(
+                "A pro forma view requires one exact currency and monetary scale"
+            )
         groups = {}
         for facility in self.facilities:
             if (
@@ -432,7 +440,7 @@ class PolicyResult(Contract):
 
 class PortfolioSlice(Contract):
     money: MonetaryBasis
-    kind: ExposureKind
+    kind: SliceKind
     converted: bool = False
     exposure: Exposure
     facilities: tuple[FacilityResult, ...]
@@ -455,6 +463,7 @@ class PortfolioResult(Contract):
     risk_horizon: RiskHorizon
     native: tuple[PortfolioSlice, ...]
     converted: tuple[PortfolioSlice, ...]
+    pro_forma: PortfolioSlice | None = None
     conversion: Conversion | None
     conversion_unavailable: tuple[str, ...]
     maturity_buckets: tuple[MaturityBucket, ...]
@@ -1101,6 +1110,21 @@ def analyze_portfolio(request: PortfolioRequest) -> PortfolioResult:
             risk_horizon=request.risk_horizon,
             native=native,
             converted=tuple(converted),
+            pro_forma=_slice(
+                request,
+                "pro_forma",
+                request.pro_forma_basis,
+                tuple(
+                    sorted(
+                        (row for view in native for row in view.facilities),
+                        key=lambda row: row.facility.facility_id,
+                    )
+                ),
+                converted=False,
+                currency_comparable=True,
+            )
+            if request.pro_forma_basis
+            else None,
             conversion=request.conversion,
             conversion_unavailable=tuple(unavailable),
             maturity_buckets=request.maturity_buckets,

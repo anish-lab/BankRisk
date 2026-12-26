@@ -741,15 +741,21 @@ def _frontier(candidates: Iterable[DealCandidate]) -> tuple[DealCandidate, ...]:
     for candidate in candidates:
         if candidate.status == "feasible":
             entries.setdefault(_vector(candidate), candidate)
+    return tuple(entries[vector] for vector in nondominated_costs(entries))
+
+
+def nondominated_costs(
+    vectors: Iterable[tuple[Decimal, ...]],
+) -> tuple[tuple[Decimal, ...], ...]:
+    """Keep the first occurrence of each nondominated vector of minimization objectives."""
+    vectors = tuple(dict.fromkeys(vectors))
     dominated = set()
-    for left, right in combinations(entries, 2):
+    for left, right in combinations(vectors, 2):
         if all(x <= y for x, y in zip(left, right, strict=True)):
             dominated.add(right)
         elif all(x >= y for x, y in zip(left, right, strict=True)):
             dominated.add(left)
-    return tuple(
-        candidate for vector, candidate in entries.items() if vector not in dominated
-    )
+    return tuple(vector for vector in vectors if vector not in dominated)
 
 
 def _alternatives(
