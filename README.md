@@ -41,7 +41,7 @@ Python 3.12, Pydantic and Decimal support typed financial inputs and determinist
 
 ### Fresh installation
 
-Use Git, PowerShell, Docker Compose, Python 3.12, uv, RTK and a current Node LTS with npm. For the application and interview guides, check out `feature/interview-readiness`. Run from the repository root.
+Use Git, PowerShell, Docker Compose, Python 3.12, uv, RTK and a current Node LTS with npm. Use the default `main` branch for the application and interview guides. Run from the repository root.
 
 ```powershell
 rtk uv sync --locked
@@ -56,6 +56,7 @@ Keep test databases separate. [Back up existing data before migrating](docs/dash
 
 ```powershell
 rtk uv run --locked alembic upgrade head
+rtk uv run --locked alembic current  # Expected revision 0007_portfolio_risk
 ```
 
 ### Start the local application
@@ -85,7 +86,7 @@ Results depend on review quality, forecast assumptions and supplied market terms
 
 ## Verification
 
-The interview rehearsal passed **371 backend tests and 32 frontend tests** with zero failures or skips. PostgreSQL integration tests require a fresh disposable `TEST_DATABASE_URL`. Full reference checks also need the authorized local corpus. The live migration tests can change the test schema.
+The verified baseline is **404 passing tests** (372 backend and 32 frontend) with zero failures or skips. PostgreSQL integration tests require a fresh disposable `TEST_DATABASE_URL`. Full reference checks also need the authorized local corpus. The live migration tests can change the test schema.
 
 ```powershell
 rtk uv run --locked python -m pytest -q

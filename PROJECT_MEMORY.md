@@ -1,5 +1,11 @@
 # BankRisk project memory
 
+## Final development migration and integration readiness
+
+- Restored a new protected archive under ignored data/backups/main-upgrade26 and rehearsed 0003_processing_worker through 0007_portfolio_risk before applying the same transactional upgrade to development. Verified 16 new tables, 102 constraints, 50 indexes and enabled immutability triggers. All original application table digests and 20 report hashes matched after restart. The original volume remains attached.
+- Confirmed loopback-only publication and rejection of the historical credential. API, worker, existing viewer authentication, 14 workspaces and 13 offline captures passed smoke checks. Forecast, credit, advisory and portfolio configuration lists were empty. Prepare authorized cases separately or use the local offline walkthrough.
+- Verified baseline of 404 tests (372 backend, 32 frontend) retained for documentation-only integration. Phase 7 remains deferred.
+
 ## Development database security before main integration
 
 - PostgreSQL now publishes exclusively on 127.0.0.1:5433. Verified Docker port mappings and the Windows listener. The existing bankrisk_bankrisk_pgdata volume remains mounted. The previous fallback remains visible in published Git history and must never be reused.
