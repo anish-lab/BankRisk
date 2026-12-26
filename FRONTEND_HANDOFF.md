@@ -50,8 +50,9 @@ From the repository root, configure the intended development connection (the def
 
 ```powershell
 rtk uv sync --locked
+# First installation only. For existing volumes follow the database rotation procedure.
+.\scripts\init_local.ps1
 rtk proxy docker compose up -d --wait postgres
-$env:DATABASE_URL = (rtk uv run --locked python -c "from backend.app.core.config import Settings; print(Settings().database_url)")
 rtk uv run --locked alembic upgrade head
 rtk uv run --locked python -m scripts.import_local_corpus --root data/processed
 & .\scripts\start_local.ps1

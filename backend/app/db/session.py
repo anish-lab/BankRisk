@@ -1,18 +1,15 @@
 """Database engine and session factories. No global engine created at import."""
 
-import os
-
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.app.core.config import Settings, validate_database_url
+
 
 def get_database_url(url: str | None = None) -> str:
-    resolved = url or os.environ.get("DATABASE_URL")
-    if not resolved:
-        raise RuntimeError(
-            "DATABASE_URL is not set. Configure .env or pass url explicitly."
-        )
-    return resolved
+    if url is not None:
+        return validate_database_url(url)
+    return Settings().database_url
 
 
 def make_engine(url: str | None = None) -> Engine:

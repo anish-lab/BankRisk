@@ -3,8 +3,21 @@
 import secrets
 from pathlib import Path
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def validate_database_url(value: str) -> str:
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import ArgumentError
+
+    try:
+        url = make_url(value)
+    except (ArgumentError, ValueError):
+        raise ValueError("Invalid DATABASE_URL") from None
+    if url.get_backend_name() == "postgresql" and not (url.username and url.password):
+        raise ValueError("DATABASE_URL requires explicit PostgreSQL credentials")
+    return value
 
 
 class Settings(BaseSettings):
@@ -12,6 +25,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
         case_sensitive=False,
     )
 
@@ -20,9 +34,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     environment: str = "development"
 
-    database_url: str = (
-        "postgresql+psycopg://bankrisk:bankrisk_local_dev@localhost:5433/bankrisk"
-    )
+    database_url: str = Field(min_length=1, repr=False)
 
     # Explicit JWT_SECRET_KEY is mandatory in production; dev falls back to random ephemeral key.
     jwt_secret_key: str | None = Field(default=None)
@@ -43,6 +55,8 @@ class Settings(BaseSettings):
     login_rate_limit_attempts: int = Field(default=10, ge=1)
     login_rate_limit_window_seconds: int = Field(default=300, ge=1)
     log_level: str = "INFO"
+
+    _database_credentials = field_validator("database_url")(validate_database_url)
 
     @model_validator(mode="after")
     def validate_security_settings(self):

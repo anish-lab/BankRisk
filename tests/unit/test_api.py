@@ -635,13 +635,16 @@ def test_login_rate_limiting_and_production_settings_guards(tmp_path: Path):
         engine.dispose()
 
     with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
-        Settings(environment="production", cookie_secure=True)
+        Settings(
+            database_url="sqlite://", environment="production", cookie_secure=True, jwt_secret_key=None
+        )
     with pytest.raises(ValueError, match="32 characters"):
-        Settings(jwt_secret_key="short-secret")
+        Settings(database_url="sqlite://", jwt_secret_key="short-secret")
     with pytest.raises(ValueError, match="COOKIE_SECURE"):
-        Settings(environment="production", jwt_secret_key=SECRET, cookie_secure=False)
+        Settings(database_url="sqlite://", environment="production", jwt_secret_key=SECRET, cookie_secure=False)
     with pytest.raises(ValueError, match="CORS"):
         Settings(
+            database_url="sqlite://",
             environment="production",
             jwt_secret_key=SECRET,
             cookie_secure=True,
@@ -649,6 +652,7 @@ def test_login_rate_limiting_and_production_settings_guards(tmp_path: Path):
         )
     assert (
         Settings(
+            database_url="sqlite://",
             environment="production",
             jwt_secret_key=SECRET,
             cookie_secure=True,
@@ -656,6 +660,24 @@ def test_login_rate_limiting_and_production_settings_guards(tmp_path: Path):
         ).allow_open_registration
         is False
     )
+
+
+def test_database_credentials_required(monkeypatch, tmp_path):
+    from backend.app.db.session import get_database_url
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(ValueError, match="database_url"):
+        get_database_url()
+    with pytest.raises(ValueError, match="explicit PostgreSQL credentials"):
+        Settings(database_url="postgresql+psycopg://user@localhost/db")
+    with pytest.raises(ValueError, match="Invalid DATABASE_URL") as error:
+        Settings(database_url="invalid-sensitive-marker")
+    assert "invalid-sensitive-marker" not in str(error.value)
+    (tmp_path / ".env").write_text("DATABASE_URL=sqlite:///local.db")
+    assert get_database_url() == "sqlite:///local.db"
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///override.db")
+    assert get_database_url() == "sqlite:///override.db"
 
 
 @pytest.mark.postgres

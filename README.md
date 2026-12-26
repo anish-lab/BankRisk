@@ -46,11 +46,13 @@ Use Git, PowerShell, Docker Compose, Python 3.12, uv, RTK and a current Node LTS
 ```powershell
 rtk uv sync --locked
 rtk proxy npm --prefix frontend ci
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\scripts\init_local.ps1
 rtk proxy docker compose up -d --wait postgres
 ```
 
-Set the local database connection in the ignored `.env` to match Compose. Set a private random JWT secret of at least 32 characters. Keep test databases separate. [Back up existing data before migrating](docs/dashboard/DATABASE_SCHEMA.md).
+For a **new installation only**, the initializer creates a user-restricted, Git-ignored `.env` with independent random database and JWT secrets. Compose binds PostgreSQL to `127.0.0.1:5433`. The API, worker, importer and Alembic read the same connection. Clear stale shell overrides first. For an initialized volume, follow the [rotation procedure](docs/dashboard/DATABASE_SCHEMA.md#local-credential-rotation). Previously published fallback credentials remain visible in Git history and must never be reused.
+
+Keep test databases separate. [Back up existing data before migrating](docs/dashboard/DATABASE_SCHEMA.md).
 
 ```powershell
 rtk uv run --locked alembic upgrade head

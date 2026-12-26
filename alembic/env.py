@@ -1,6 +1,5 @@
 """Alembic environment using SQLAlchemy 2 metadata and DATABASE_URL env var."""
 
-import os
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
@@ -8,16 +7,15 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from backend.app.db import models  # noqa: F401 - register all ORM tables
 from backend.app.db.base import Base
+from backend.app.db.session import get_database_url
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-env_url = os.environ.get("DATABASE_URL")
-if env_url:
-    # ConfigParser treats percent characters in percent-encoded passwords as
-    # interpolation. Preserve the actual URL when loading it from the environment.
+if config.attributes.get("connection") is None and not config.get_main_option("sqlalchemy.url"):
+    env_url = get_database_url()
     config.set_main_option("sqlalchemy.url", env_url.replace("%", "%%"))
 
 target_metadata = Base.metadata

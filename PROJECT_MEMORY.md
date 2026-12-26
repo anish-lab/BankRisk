@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Development database security before main integration
+
+- PostgreSQL now publishes exclusively on 127.0.0.1:5433. Verified Docker port mappings and the Windows listener. The existing bankrisk_bankrisk_pgdata volume remains mounted. The previous fallback remains visible in published Git history and must never be reused.
+- Removed Compose, application and Alembic password defaults. The Windows initializer generates independent secrets in an owner-restricted ignored configuration. Startup verifies configuration and database connectivity. The importer, API, worker and migrations share connection settings. See the [rotation and recovery procedure](docs/dashboard/DATABASE_SCHEMA.md#local-credential-rotation).
+- Protected backup under ignored data/backups/interview-security restored successfully into a separate database. After SCRAM role rotation, fresh TCP accepted the new credential and rejected the old one. All 17 development table digests matched, including 2,238 observations and two analysis runs. All 20 report hashes matched. The development schema remains at 0003_processing_worker pending a separate migration decision.
+- Three targeted security checks passed. Fresh isolated PostgreSQL 16 migrated to head with no schema drift. Full backend regression passed 372 tests with one existing library warning and no skips. Ruff and lock verification passed. Verified API health, worker reconnection, anonymous session rejection and Vite startup. Frontend code and configuration were unchanged. The isolated QA container and volume were removed.
+
 ## Interview readiness · financial development frozen at published 1320bf2
 
 - Branch `feature/interview-readiness` adds the README walkthrough and six guides under `docs/interview/`. No runtime or dependency changes. All 14 workspace tabs opened with authenticated Chromium at 1280×800 against an isolated corpus, API and worker. Private runs require separate provisioning. The ignored offline walkthrough `data/frontend-review/interview.html` links 13 previously captured screens. Verified image loading and navigation through the entire sequence.

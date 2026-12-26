@@ -46,11 +46,11 @@ An independently verified SQLite import of the 21 current export files created 2
 ## Developer Commands
 
 ```powershell
-# 1. Start PostgreSQL 16 (defaults to host port 5433 to avoid shadowing host Postgres on 5432)
-docker compose up -d postgres
+# Fresh Windows installation only. Skip initialization for an existing volume.
+.\scripts\init_local.ps1
+docker compose up -d --wait postgres
 
-# 2. Set DATABASE_URL to the intended development connection in the environment.
-#    Set TEST_DATABASE_URL to a separate disposable PostgreSQL database.
+# Use a separate disposable PostgreSQL database for TEST_DATABASE_URL.
 #    The live tests perform destructive migration round trips. Never point
 #    TEST_DATABASE_URL at your development database.
 
@@ -161,3 +161,13 @@ Facility source references are repository-validated assessment or advisory run U
 Financial payloads store exact Decimal strings, including negative amounts and explicit zero, with JSON null for unavailable results. Headline EAD and complete EL use unconstrained `NUMERIC` on PostgreSQL. A headline is left null when a comparable reporting view is unavailable. The execution envelope omits a repeated base portfolio and reconstructs it from the pinned version. Reads check canonical hashes. The input and result caps are 8 MiB and 64 MiB respectively. Oversized payloads are rejected in full. No partial or truncated storage is used to satisfy a payload cap.
 
 The [portfolio repository](../../backend/app/db/portfolio_repository.py) provides portfolio and version history, completed execution, typed reload, scenario and facility lookup, candidate pagination and feasibility filtering, selected allocations and redacted evidence. Candidate filters preserve original ordinals. Redacted evidence removes known path and credential fields while preserving IDs and hashes. Raw typed outputs and snapshots are internal. This revision supplies persistence only; downstream clients must apply their authorization and public projection before exposing portfolio data.
+
+## Local credential rotation
+
+The Windows initializer creates an owner-only `.env` with a random 256-bit password, matching SQLAlchemy URL and independent signing secret. It refuses to replace existing configuration. Shell settings override the file. Keep them consistent. The previous development fallback is visible in historical commits and must never be reused. Docker administrators can inspect container environment variables. Restrict Docker access and avoid sharing rendered Compose configuration.
+
+1. Identify the database, role and named volume. Stop dependent API and worker processes after jobs finish. Back up to a private, user-restricted directory under ignored `data/backups/`. Verify the archive by restoring into a separate empty database and comparing table counts and contents. Preserve the original volume.
+2. Prepare a new unique password with a cryptographically secure password manager. Update `POSTGRES_PASSWORD` and the password component of `DATABASE_URL` in the protected file. Use URL-safe values or percent-encode the URL component. Keep existing unrelated settings. Never paste secrets into command arguments or logs.
+3. Run `docker compose up -d --wait postgres` and verify `docker port bankrisk-postgres 5432` reports only `127.0.0.1:5433`. Confirm the original volume is mounted. Changing Compose settings alone does not rotate a role in an initialized cluster.
+4. Open `docker exec -it bankrisk-postgres psql -U bankrisk -d bankrisk` via the local maintenance socket and use `\password bankrisk` at the psql prompt. Enter the new password twice. Exit with `\q`. Use a fresh TCP connection with `psql -h 127.0.0.1 -p 5433 -U bankrisk -d bankrisk -W` to verify the new password works and the old one fails.
+5. Compare preserved records and report hashes. Restart using `scripts/start_local.ps1`, check health and verify worker connectivity. If authentication fails, keep clients stopped, check shell overrides and reset the role through the maintenance socket to match the protected new value. If data differs, suspend writes and investigate the separate verified restore before any recovery action. Never remove the original volume.

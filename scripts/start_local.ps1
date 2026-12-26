@@ -3,8 +3,13 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Push-Location $repo
 try {
+    rtk uv run --locked python -c 'from backend.app.core.config import Settings; Settings()'
+    if ($LASTEXITCODE -ne 0) { throw 'Check local configuration. For a new installation run scripts/init_local.ps1.' }
     rtk proxy docker compose up -d --wait postgres
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL startup failed.' }
+
+    rtk uv run --locked python -c 'from backend.app.db.session import make_engine; make_engine().connect().close()'
+    if ($LASTEXITCODE -ne 0) { throw 'Database authentication failed. Check the configured role and initialized volume.' }
 
     $runtime = Join-Path $repo 'data/runtime'
     New-Item -ItemType Directory -Force $runtime | Out-Null
