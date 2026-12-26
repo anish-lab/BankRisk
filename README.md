@@ -1,62 +1,97 @@
 # BankRisk
 
-[GitHub repository](https://github.com/anish-lab/BankRisk) · [Main branch history](https://github.com/anish-lab/BankRisk/commits/main/)
+BankRisk is a local corporate banking research application. It helps an analyst answer three questions about a borrower. How reliable are the reported figures? Can the business service a proposed loan under stress? How would that loan change the bank’s portfolio?
 
-[Verified initial source snapshot through Milestone 2.1](https://github.com/anish-lab/BankRisk/tree/4d45ea320c0606df448611e5ad944d090a58f67f)
+The project follows an annual report from source evidence to an analyst’s decision. A reviewer can inspect the reported amount, examine reconciliation failures, change an assumption in a new version and compare the resulting cash flows or lending alternatives.
 
-Clone the project with `git clone https://github.com/anish-lab/BankRisk.git` and open the BankRisk directory. Financial reports, local exports and credentials are excluded.
+[Five-minute walkthrough](docs/interview/DEMO_SCRIPT.md) · [Financial concepts](docs/interview/FINANCIAL_CONCEPTS.md) · [Architecture guide](docs/interview/ARCHITECTURE_GUIDE.md) · [Published Phase 6 source](https://github.com/anish-lab/BankRisk/tree/feature/portfolio-management-risk-simulation)
 
-BankRisk extracts draft corporate financial observations from PDFs and structured XLSX workbooks. It provides local source previews and manual review flags.
+## What an analyst can do
 
-Stage 3A adds read-only preparation of financial inputs. It groups observations by financial context, preserves evidence and exposes provisional, insufficient-data and review-required states. See [preparation methodology and run instructions](docs/analysis/PREPARATION.md).
+| Question | Workspace |
+|---|---|
+| Can I trust the input? | Import PDF or Excel statements, inspect source labels and pages, review uncertain observations and reconcile statements. |
+| How is the company performing? | Compare margins, liquidity, leverage, working capital and cash generation over time and against eligible peers. |
+| Which assumptions drive value? | Link three statements over three to five years, compare scenarios, test sensitivities and inspect DCF and comparable valuation readiness. |
+| Can the borrower repay? | Examine cash available for debt service, amortization, covenant headroom, credit loss and borrowing capacity. |
+| Which structure fits? | Compare pricing, risk-adjusted returns, alternative tenors and debt/equity funding mixes against explicit constraints. |
+| What changes across the book? | Assess exposure, concentration and stress. Compare feasible allocations and review why alternatives failed. |
 
-Stage 3B reconciles financial statements using source-aware equations, precise decimal rounding tolerances and separate validation results. See [validation rules and commands](docs/analysis/VALIDATION_RULES.md) and [measured results](docs/analysis/VALIDATION_BENCHMARK.md).
+## Architecture
 
-Stage 3C computes 24 read-only financial ratios (profitability, liquidity, leverage, coverage, efficiency) with validation gating, explicit proxy labelling and independent benchmark checks. See [ratios methodology and results](docs/analysis/RATIOS.md).
+```mermaid
+flowchart LR
+    UI[React and TypeScript] -->|Authenticated requests| API[FastAPI]
+    API -->|Uploads| Files[Private local files]
+    API -->|Queue and query| DB[(PostgreSQL 16)]
+    Worker[Python worker] -->|Claim jobs| DB
+    Files --> Extract[Extraction and review]
+    Worker --> Extract
+    Extract --> Analysis[Validation and financial analysis]
+    Analysis --> Model[Forecast and valuation]
+    Model --> Credit[Credit and advisory]
+    Credit -. Linked exposures .-> Portfolio[Portfolio risk]
+    Worker -->|Persist results and evidence| DB
+    DB -->|Run details| API
+```
 
-Stage 3D adds 16 read-only working capital and cash flow metrics (NWC, OWC, DSO/DIO/DPO/CCC, FCF, CFO/PAT, accruals, payout and cash-flow pattern) with exact day counts and sign-convention checks. See [working capital methodology and results](docs/analysis/WORKING_CAPITAL.md).
+Python 3.12, Pydantic and Decimal support typed financial inputs and deterministic calculations. SQLAlchemy and Alembic manage persistence and migrations. Vite builds the React client. PostgreSQL stores the job queue and versioned results. Each workflow can run independently when its inputs are available.
 
-Stage 3E adds multi-period trends, YoY changes (with negative/zero/sign-flip guards), exact `Decimal` CAGRs, profit-vs-cash divergence, deterioration indicators and basis/period consistency checks. See [trends methodology and results](docs/analysis/TRENDS.md).
+## Local setup on Windows
 
-Stage 3F adds deterministic, explainable financial risk and data-quality screening signals using configurable thresholds in `config/warning_thresholds.yaml`. See [warnings methodology and results](docs/analysis/WARNINGS.md).
+### Fresh installation
 
-Stage 3G adds read-only peer comparisons and analytical benchmarking with exact R-7 quantiles, tie-aware mid-rank percentiles, strict comparability gating and exclusion transparency. See [peer benchmarking methodology and results](docs/analysis/PEERS.md).
-
-## Local setup
-
-From the repository root with Git, uv and Python 3.12 available, run the following in PowerShell. The commands use the local RTK wrapper. Without RTK, omit the leading rtk.
+Use Git, PowerShell, Docker Compose, Python 3.12, uv, RTK and a current Node LTS with npm. For the application and interview guides, check out `feature/interview-readiness`. Run from the repository root.
 
 ```powershell
 rtk uv sync --locked
-rtk uv run --locked python -m pytest -q
+rtk proxy npm --prefix frontend ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+rtk proxy docker compose up -d --wait postgres
 ```
 
-uv creates .venv from pyproject.toml and uv.lock. The local synthetic tests need no reports or API credentials; PostgreSQL tests use a separate disposable `TEST_DATABASE_URL`. Keep private reports in ignored data/raw/<company>/ folders.
-
-For the PostgreSQL-backed API and worker, follow the [backup, migration, import and startup commands](docs/dashboard/DATABASE_SCHEMA.md) and [job API guide](docs/dashboard/API.md).
-
-The React workspace supports company coverage and saved runs, financial statements and ratios, working capital and cash flow, trends, accounting validation, risk and data quality, peer benchmarking, and report processing. Once PostgreSQL is migrated and the API and worker are running, start the frontend from the repository root:
+Set the local database connection in the ignored `.env` to match Compose. Set a private random JWT secret of at least 32 characters. Keep test databases separate. [Back up existing data before migrating](docs/dashboard/DATABASE_SCHEMA.md).
 
 ```powershell
-rtk proxy npm --prefix frontend ci
+rtk uv run --locked alembic upgrade head
+```
+
+### Start the local application
+
+After setup and on subsequent starts, run these two commands. The first checks PostgreSQL and API health and launches the background worker. The second keeps the UI running in the terminal.
+
+```powershell
+.\scripts\start_local.ps1
 rtk proxy npm --prefix frontend run dev
 ```
 
-Open [BankRisk](http://localhost:5173). The [frontend handoff](FRONTEND_HANDOFF.md) covers local sign-in and the optional read-only demo. Analytical workflows require authorized local reports or an imported corpus. Reports, credentials, database backups and generated outputs are stored under ignored local paths.
+Open [BankRisk](http://localhost:5173) and sign in with the authorized account. On a fresh private development instance with registration enabled, use `POST /api/v1/auth/register` in [local API docs](http://localhost:8000/docs) to provision the first administrator. Later accounts start as viewers. Use an analyst or administrator for processing. Private portfolios require ownership or administrator access. See [API and role controls](docs/dashboard/API.md).
 
-### Verification
+### Prepare reference cases
+
+The repository excludes private financial files, accounts and saved demonstration runs. If you already have the authorized reviewed corpus, run `rtk uv run --locked python -m scripts.import_local_corpus --root data/processed` against the migrated local database. Start with **Documents** to upload an authorized report. Importing reviewed exports loads source material. Analysis and private model runs require separate execution. See the [rehearsal guide](docs/interview/DEMO_SCRIPT.md) for the local reference cases.
+
+### Offline demonstration
+
+On the prepared interview machine, open `data/frontend-review/interview.html` with its accompanying images in place. This walkthrough uses 13 saved captures and requires no running services. Git excludes the walkthrough and images. A fresh clone includes the [five-minute script](docs/interview/DEMO_SCRIPT.md).
+
+## Financial methodology and limitations
+
+The application retains scope, period, currency, unit and source evidence. Validation checks gate dependent calculations. Forecast schedules link earnings, working capital and cash. DCF discounts free cash flow to the firm. Loan evaluation separates borrower affordability from lender return. Portfolio checks retain partial loss coverage when credit evidence is missing.
+
+Results depend on review quality, forecast assumptions and supplied market terms. The reference set covers four Indian IT companies. The lending and portfolio cases are hypothetical. Screening limits are configurable examples. BankRisk makes no claim of regulatory compliance or bank policy approval. [Detailed limitations](docs/interview/LIMITATIONS.md)
+
+## Verification
+
+The interview rehearsal passed **371 backend tests and 32 frontend tests** with zero failures or skips. PostgreSQL integration tests require a fresh disposable `TEST_DATABASE_URL`. Full reference checks also need the authorized local corpus. The live migration tests can change the test schema.
 
 ```powershell
+rtk uv run --locked python -m pytest -q
 rtk proxy npm --prefix frontend test
 rtk proxy npm --prefix frontend run lint
 rtk proxy npm --prefix frontend run build
 rtk uv run --locked ruff check .
-rtk uv lock --check
 ```
-
-Use a separate PostgreSQL database for the full backend tests and real-corpus checks. With `TEST_DATABASE_URL` set to a fresh disposable database, `rtk uv run --locked python -m scripts.verify_analysis_corpus --worker` checks prepared inputs and analytical outputs against the direct engines. Use a **different** empty database named `bankrisk_3i_live_*` to run `rtk uv run --locked python -m scripts.verify_job_lifecycle data/raw/Infosys/FY2025.pdf` with an authorized local PDF. The lifecycle verifier starts its own API and worker, checks upload, deduplication, permission enforcement and job transitions, and records logs under ignored `data/phase3i/`.
-
-Corpus parity measures agreement with the direct financial engines. Fresh uploads can have unavailable or provisional results without reviewed source context, and small peer cohorts restrict benchmarking. Evidence exposes source metadata and calculations. Linked forecasts, valuation, corporate credit assessment and financial advisory are implemented. Portfolio analysis and embedded source documents remain future work.
 
 ## Guide
 
@@ -67,7 +102,7 @@ Corpus parity measures agreement with the direct financial engines. Fresh upload
 
 ## Inspect and review
 
-Run these from the project root. The inventory scans all PDFs in data/raw company subfolders. Original documents, generated exports and reference data are local only. Substitute your own input and resulting hash folder. The test suite uses synthetic data.
+Run these from the project root. The inventory scans PDFs in company subfolders under `data/raw`. Original documents, generated exports and reference data are local only. Substitute your own input and resulting hash folder.
 
 ```powershell
 rtk uv run --locked python -m scripts.inspect_report
@@ -81,26 +116,3 @@ Run scripts.review_summary after exports exist. It reads PDF results and source-
 Use an XLSX path for workbooks. Where scope and currency are omitted from a balance sheet, --workbook-context accepts a local JSON file with sheet, scope, currency and evidence. Supply independently verified information only. For sparse image PDF pages add --ocr and set TESSDATA_PREFIX to the Tesseract tessdata directory with eng.traineddata. Specify the legal name if company detection is uncertain.
 
 Open preview.md in the printed output directory. Inspect the original page and table. To flag a row, put its ID on a separate line in flags.txt and rerun extraction. Its raw text remains available in review_required.csv and its amount becomes null. statements.json includes page warnings. See [results](docs/extraction/BENCHMARK_RESULTS.md) and [limitations](docs/extraction/KNOWN_LIMITATIONS.md).
-
-## Financial modeling & valuation (Phase 3 Blocks A–D5)
-
-Linked three-statement forecasting, scenario/sensitivity/funding analysis, DCF & comparable valuation, immutable PostgreSQL persistence (`0004_forecast_valuation`), FastAPI/worker integration (`/api/v1/forecasts/*`, `/api/v1/valuations/*`), and the React **Modeling** workspace tab are verified end-to-end on `feature/financial-forecasting-valuation` (`232` backend tests, `10` frontend tests).
-
-```powershell
-# Migrate, start API, worker and frontend
-uv run --locked alembic upgrade head
-uv run --locked uvicorn backend.app.main:create_app --factory --host localhost --port 8000
-uv run --locked python -m backend.app.worker
-# In frontend/: npm run dev (set VITE_API_URL if using a non-default API port)
-
-# Reproduce local reference forecast (ignored local config)
-uv run --locked python -m scripts.run_reference_case --config data/analysis/d1/wipro_indas_fy2025_reference.json --output data/analysis/d1/wipro_indas_fy2025_output.json
-```
-
-See [FORECASTING.md](docs/analysis/FORECASTING.md), [VALUATION.md](docs/analysis/VALUATION.md) and [FORECAST_VALUATION_HANDOFF.md](docs/dashboard/FORECAST_VALUATION_HANDOFF.md).
-
-## Financial advisory
-
-The **Advisory** workspace supports deal structuring, counterfactual credit analysis, corporate financing comparison and A4 memoranda. The existing engines run through FastAPI and a PostgreSQL worker. Each result records the immutable configuration version, source references, engine version and disclosures. Use an analyst account to configure or run a case, or a viewer account to explore completed cases.
-
-Start PostgreSQL, apply migrations, and start the API, worker and frontend using the [advisory handoff](docs/dashboard/FINANCIAL_ADVISORY_HANDOFF.md). It includes the synthetic demonstration, the authorized hypothetical Wipro workflow and printing instructions. Results depend on supplied assumptions and evidence. Annual forecasts have limited intrayear resolution, and the application leaves incomplete credit and market evidence visible for analyst review.

@@ -1,5 +1,11 @@
 # BankRisk project memory
 
+## Interview readiness · financial development frozen at published 1320bf2
+
+- Branch `feature/interview-readiness` adds the README walkthrough and six guides under `docs/interview/`. No runtime or dependency changes. All 14 workspace tabs opened with authenticated Chromium at 1280×800 against an isolated corpus, API and worker. Private runs require separate provisioning. The ignored offline walkthrough `data/frontend-review/interview.html` links 13 previously captured screens. Verified image loading and navigation through the entire sequence.
+- A separate real Infosys FY2025 upload matched 274 observations and retained 140 unavailable prepared fields without reviewed context. The reviewed four-company worker replay matched 2,612 prepared fields and 3,218 analytical results, including 21 peer comparisons. Wipro FY2025 reference replay returned a complete base forecast and incomplete illustrative DCF with enterprise value about ₹1,66,606 crore and 81.9% terminal contribution. Lending and portfolio examples are hypothetical.
+- Full regression passed 371 backend tests (one Starlette deprecation warning) and 32 frontend tests with zero failures or skips. Three isolated PostgreSQL databases were removed after verification. Original report integrity checks passed. Publication approved for the interview documentation branch. Phase 7 is explicitly deferred.
+
 ## Phase 6 · Block E end-to-end verification
 
 - Refined D3 was committed as `7fa5f87`. Exercised isolated PostgreSQL 16.16, FastAPI, a separate worker and Chromium. Verified private owner/admin access, viewer mutation rejection, redacted evidence, exact decimal version edits, queued version pinning, idempotency, pending/running cancellation, retry and stale-lease publication fencing. The one-page A4 memorandum retained monetary units, missing credit evidence and immutable run lineage.

@@ -49,6 +49,7 @@
 | Phase 6, Block D1 | Immutable portfolio, stress, sensitivity and optimization persistence on PostgreSQL | Complete and approved |
 | Phase 6, Block D2 | Authenticated portfolio API, owner/admin privacy, PostgreSQL worker integration and handoff | Complete, committed locally (`173bc10`) |
 | Phase 6, Block D3 | Institutional Portfolio Risk Workspace (overview, ledger, concentration, stress, optimization, A4 memo) | Refined and verified in Chromium |
-| Phase 6, Block E | End-to-end portfolio verification, PostgreSQL parity, worker lifecycle and A4 memorandum | Verified locally |
+| Phase 6, Block E | End-to-end portfolio verification, PostgreSQL parity, worker lifecycle and A4 memorandum | Published at `1320bf2` |
+| Phase 7 | Further financial feature development | Explicitly deferred during interview preparation |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
