@@ -25,13 +25,15 @@ from backend.app.schemas.api import (
 )
 from backend.app.schemas.jobs import JobOptions
 from backend.app.services.advisory import ADVISORY_JOB_TYPE
+from backend.app.services.portfolio import PORTFOLIO_JOB_TYPE
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+_PRIVATE_JOB_TYPES = (ADVISORY_JOB_TYPE, PORTFOLIO_JOB_TYPE)
 
 
 def _visible_job(job: ProcessingJob | None, user: User) -> ProcessingJob:
     if job is None or (
-        job.job_type == ADVISORY_JOB_TYPE
+        job.job_type in _PRIVATE_JOB_TYPES
         and job.created_by != user.id
         and user.role != "admin"
     ):
@@ -124,7 +126,7 @@ def list_jobs(
     count_stmt = select(func.count(ProcessingJob.id))
     if user.role != "admin":
         visible = or_(
-            ProcessingJob.job_type != ADVISORY_JOB_TYPE,
+            ProcessingJob.job_type.notin_(_PRIVATE_JOB_TYPES),
             ProcessingJob.created_by == user.id,
         )
         stmt = stmt.where(visible)

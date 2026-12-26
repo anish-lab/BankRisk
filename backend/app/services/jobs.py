@@ -14,9 +14,11 @@ from sqlalchemy.exc import OperationalError
 from backend.app.analysis.preparation import digest
 from backend.app.db.advisory_repository import persist_advisory_run
 from backend.app.db.models import Document, ExtractionSnapshot, ProcessingJob, User
+from backend.app.db.portfolio_repository import publish_portfolio_run
 from backend.app.extraction import extract
 from backend.app.schemas.advisory_api import AdvisoryJobPin
 from backend.app.schemas.jobs import JobOptions
+from backend.app.schemas.portfolio_api import PortfolioJobPin
 from backend.app.services.advisory import (
     ADVISORY_JOB_TYPE,
     resolve_advisory_job,
@@ -27,6 +29,11 @@ from backend.app.services.credit_assessment import execute_credit_assessment_job
 from backend.app.services.forecast_valuation import (
     execute_forecast_job,
     execute_valuation_job,
+)
+from backend.app.services.portfolio import (
+    PORTFOLIO_JOB_TYPE,
+    execute_pinned_portfolio,
+    resolve_portfolio_job,
 )
 from scripts.extract_report import annotate_rows
 from scripts.import_local_corpus import import_export_file
@@ -296,6 +303,7 @@ class Worker:
                 "valuation_run",
                 "credit_assessment_run",
                 ADVISORY_JOB_TYPE,
+                PORTFOLIO_JOB_TYPE,
             ):
                 actor_id, job_type = actor.id, job.job_type
                 job.progress = 15
@@ -324,6 +332,8 @@ class Worker:
         if fv_mode:
             if job_type == ADVISORY_JOB_TYPE:
                 self._execute_advisory(claim, actor_id, raw_payload)
+            elif job_type == PORTFOLIO_JOB_TYPE:
+                self._execute_portfolio(claim, actor_id, raw_payload)
             else:
                 self._execute_fv(claim, actor_id, job_type, raw_payload)
             return
@@ -406,6 +416,50 @@ class Worker:
             )
             _complete(
                 owned_job(db, claim), {"advisory_run_id": str(run.id)}, database_now(db)
+            )
+
+    def _execute_portfolio(self, claim, actor_id, raw_payload):
+        pin = PortfolioJobPin.model_validate(raw_payload)
+        with self.factory() as db:
+            prepared = resolve_portfolio_job(db, pin, actor_id)
+
+        last_progress = 15
+
+        def progress(completed, total):
+            nonlocal last_progress
+            value = 15 + (75 * completed // max(total, 1))
+            if value >= last_progress + 5 or completed == total:
+                with self.factory.begin() as db:
+                    owned_job(db, claim).progress = value
+                last_progress = value
+
+        result = execute_pinned_portfolio(prepared, progress=progress)
+        with self.factory.begin() as db:
+            # Recheck lease ownership and cancellation before publishing atomically.
+            owned_job(db, claim)
+            actor = db.get(User, actor_id)
+            if (
+                actor is None
+                or not actor.is_active
+                or actor.role not in ("analyst", "admin")
+            ):
+                raise ValueError("Actor no longer authorized")
+            run, _ = publish_portfolio_run(
+                db,
+                config_id=pin.config_id,
+                version_id=pin.config_version_id,
+                kind=prepared.kind,
+                engine_version=prepared.engine_version,
+                input_sha256=prepared.input_sha256,
+                execution_json=prepared.execution_json,
+                result=result,
+                actor_id=actor_id,
+                idempotency_key=f"worker:{claim.job_id}",
+            )
+            _complete(
+                owned_job(db, claim),
+                {"portfolio_run_id": str(run.id)},
+                database_now(db),
             )
 
     def _execute_fv(self, claim, actor_id, job_type, raw_payload):

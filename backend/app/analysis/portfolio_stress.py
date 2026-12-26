@@ -1,5 +1,6 @@
 """Deterministic scenario stress over the existing portfolio and borrower engines."""
 
+from collections.abc import Callable
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from fractions import Fraction as Rational
@@ -267,10 +268,13 @@ class BorrowerForecastInput(Contract):
         return self
 
 
-class StressRequest(Contract):
-    portfolio: PortfolioRequest
+class StressOptions(Contract):
     facility_terms: dict[Text, StressTerms] = Field(default_factory=dict)
     borrower_forecasts: dict[Text, BorrowerForecastInput] = Field(default_factory=dict)
+
+
+class StressRequest(StressOptions):
+    portfolio: PortfolioRequest
 
     @model_validator(mode="after")
     def matching_sources(self):
@@ -1384,6 +1388,7 @@ def compare_stress(
     scenarios: tuple[StressScenario, ...],
     *,
     metric: RankMetric = "expected_loss",
+    on_scenario: Callable[[ScenarioResult, int, int], None] | None = None,
 ) -> StressComparison:
     """Rerun the financial engines from the same immutable baseline for each scenario."""
     selected_baselines = tuple(item for item in scenarios if item.kind == "baseline")
@@ -1401,10 +1406,18 @@ def compare_stress(
         ctx.prec = 60
         ctx.rounding = ROUND_HALF_EVEN
         reference = _execute(request, baseline)
-        results = tuple(_execute(request, scenario, reference) for scenario in adverse)
+        total = len(adverse) + 1
+        if on_scenario is not None:
+            on_scenario(reference, 1, total)
+        results = []
+        for index, scenario in enumerate(adverse, 2):
+            result = _execute(request, scenario, reference)
+            if on_scenario is not None:
+                on_scenario(result, index, total)
+            results.append(result)
         return StressComparison(
             baseline=reference,
-            scenarios=results,
+            scenarios=tuple(results),
             rankings=tuple(_rank(reference, results, metric)),
         )
 
@@ -1502,6 +1515,7 @@ def stress_sensitivity(
     axes: tuple[SensitivityAxis, ...],
     *,
     metric: RankMetric = "expected_loss",
+    on_scenario: Callable[[ScenarioResult, int, int], None] | None = None,
 ) -> StressSensitivity:
     """Enumerate one or two axes, including invalid cells, with no untested truncation."""
     if not 1 <= len(axes) <= 2 or len({axis.parameter for axis in axes}) != len(axes):
@@ -1513,6 +1527,8 @@ def stress_sensitivity(
         ctx.prec = 60
         ctx.rounding = ROUND_HALF_EVEN
         baseline = _execute(request, BASELINE)
+        if on_scenario is not None:
+            on_scenario(baseline, 1, total + 1)
         cells = []
         for index, values in enumerate(
             product(
@@ -1537,6 +1553,8 @@ def stress_sensitivity(
                 )
             else:
                 result = _execute(request, scenario, baseline)
+            if on_scenario is not None:
+                on_scenario(result, index + 1, total + 1)
             cells.append(SensitivityCell(values=values, result=result))
         results = tuple(cell.result for cell in cells)
         return StressSensitivity(

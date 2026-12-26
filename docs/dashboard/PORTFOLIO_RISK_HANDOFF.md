@@ -1,0 +1,63 @@
+# Portfolio Risk Management — Frontend Handoff (Phase 6 D3)
+
+Authenticated, **owner-and-administrator-private** FastAPI + PostgreSQL worker API exposing Phase 6 Blocks A–C engines under `/api/v1/portfolios`. All calculations run deterministically outside publish transactions with exact `Decimal` serialization (`ExactDecimalStr`). **Do not duplicate financial formulas in TypeScript/JavaScript.**
+
+## Ownership, Auth & Privacy
+
+- Reuses HTTP-only JWT session cookies, `X-CSRF-Token` double-submit header on mutations, and RBAC (`analyst` / `admin` write & execute; `viewer` read-only on owned items only).
+- **Private portfolios**: non-admin users only list and access portfolios where `owner_id == user.id`. Unauthorized access to another user's portfolio, version, run, evidence, or `/api/v1/jobs/{job_id}` returns **`404`** (existence is never leaked).
+- Administrators may inspect and manage all portfolios and jobs.
+- Demo bootstrap remains excluded from production builds.
+
+## Endpoint Contracts
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `POST` | `/api/v1/portfolios/configs` | Analyst/Admin | Create owned portfolio + immutable `v1` (`201`; 8 MiB limit → `413`) |
+| `GET` | `/api/v1/portfolios/configs` | Authenticated | Paginated list (owner-scoped for non-admin) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}` | Owner/Admin | Config header + current version detail |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/versions` | Owner/Admin | Paginated immutable version history |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/versions/{version}` | Owner/Admin | Specific immutable version snapshot |
+| `POST` | `/api/v1/portfolios/configs/{config_id}/versions` | Owner Analyst/Admin | Append immutable version (`201`) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/readiness` | Owner/Admin | Readiness & missing-risk diagnostics (`?version=`) |
+| `POST` | `/api/v1/portfolios/configs/{config_id}/runs` | Owner Analyst/Admin | Pin version + execution & enqueue `portfolio_run` job (`202`) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs` | Owner/Admin | Paginated filtered run history (`?kind=&status=&version=&truncated=&has_feasible=`) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}` | Owner/Admin | Run header + execution + result (`?include_result=false` for light summary) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/exposures` | Owner/Admin | Exposure, concentration & breakdown slice (`?scenario=&ordinal=&scope=total\|new`) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/facilities/{facility_id}` | Owner/Admin | Single facility result |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/scenarios` | Owner/Admin | Baseline, scenarios & rankings |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/scenarios/{name}` | Owner/Admin | Single scenario detail (incl. linked forecast & DSCR) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/candidates` | Owner/Admin | Paginated optimization candidates (`?feasibility=feasible\|infeasible\|incomplete\|invalid`) |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/candidates/{ordinal}` | Owner/Admin | Single candidate detail |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/pareto` | Owner/Admin | Pareto frontier & selected allocations |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/runs/{run_id}/diagnostics` | Owner/Admin | Policy, limit, pruning & missing-data diagnostics |
+| `GET` | `/api/v1/portfolios/configs/{config_id}/evidence` | Owner/Admin | Redacted source lineage & SHA-256 envelope (`?version=&run_id=`) |
+
+Job progress, cancellation, retry, and result lookup reuse `/api/v1/jobs/{job_id}`, `/cancel`, `/retry`, and `/result` with owner/admin privacy enforced.
+
+## Configuration Versioning & Job Lifecycle
+
+1. `POST /configs` creates header + immutable `v1` (`config_sha256`).
+2. `POST /runs` pins `config_version_id`, `config_sha256`, `engine_version`, `input_sha256`, and execution options into `ProcessingJob.payload_json`. Later `POST /versions` edits **never** mutate queued jobs.
+3. Worker (`portfolio_run`) resolves immutable inputs in a short read transaction, computes outside any DB lock with leased progress updates (`15% → 90%`), rechecks lease + cancellation (`owned_job`), publishes `PortfolioRun` + `PortfolioRunKey` + `AuditEvent` atomically (64 MiB limit), and marks job `completed` with `result_json.portfolio_run_id`.
+4. Duplicate actor `idempotency_key` with matching payload returns the existing job (`202`); mismatched payload returns **`409`**.
+5. Cancelled or stale-lease workers never publish completed results.
+
+## Financial Semantics & Formatting
+
+- **Exact Decimals**: preserve strings in state and forms; display `INR` scaled to `₹ crore` using each run's declared `reporting_basis.scale`, and non-INR in native/reported scale. Never default missing values (`null`) to zero.
+- **Partial loss & coverage**: when any facility lacks compatible PD/LGD/collateral or horizon, `risk.expected_loss` is `null` while `risk.known_loss`, `known_exposure`, `missing_risk_exposure`, and `coverage` (`0.90` / `0.95` in the hypothetical 4-company reference) remain explicit.
+- **Stress comparisons**: baseline inputs remain immutable. Report baseline, stressed, absolute, and relative changes; preserve fixed vs floating coupon treatment and reconciled linked forecast statements.
+- **Optimization & Pareto**: only fully `feasible` candidates enter the Pareto frontier. Report `total_combinations`, `pruning`, `truncated`, `status_counts`, and ordinal rankings explicitly.
+
+## Representative Synthetic Configurations
+
+- **Assessment**: 4 borrowers (EAD `400/300/200/100`, PD `1%/2%/3%/4%`, LGD `50%/40%/30%/20%`) → total EAD `1,000`, HHI `0.30`, EL `7`; separate pricing benchmark RAROC `25.71%`.
+- **Stress**: EL `4 → 18`, forecast-backed DSCR `2.00× → 0.77×`, all 3 statements reconcile.
+- **Optimization**: `121` combinations (`110` pruned); baseline optimum `500/500` (profit `20`, EL `7`); adverse IT shock optimum `400/600` (profit `19`, stressed loss `6.8`).
+
+## Resource Limits & Disclosures
+
+- Input payload limit: **8 MiB** (`413 payload_too_large`). Result payload limit: **64 MiB**.
+- All public endpoints redact `document_path`, `export_path`, `storage_path`, credentials, tokens, and local filesystem paths.
+- Known limitations: no Phase 6 D3 frontend UI yet; no live FX or market data; actual Wipro credit schedules, PD, LGD, ratings, and collateral remain unavailable.

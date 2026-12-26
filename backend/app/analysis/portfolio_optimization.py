@@ -1,6 +1,7 @@
 """Bounded, explainable allocation of new corporate lending commitments."""
 
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from fractions import Fraction as Rational
 from itertools import islice
@@ -186,8 +187,7 @@ class AffordabilityInput(Contract):
     minimum_cash: Nonnegative = ZERO
 
 
-class OptimizationRequest(Contract):
-    portfolio: PortfolioRequest
+class OptimizationOptions(Contract):
     money: MonetaryBasis
     opportunities: tuple[Opportunity, ...]
     new_lending_budget: Nonnegative
@@ -213,6 +213,10 @@ class OptimizationRequest(Contract):
     preferences: dict[Objective, Nonnegative] | None = None
     evaluation_limit: int = Field(default=250, ge=1, le=1000)
     provenance: Text
+
+
+class OptimizationRequest(OptimizationOptions):
+    portfolio: PortfolioRequest
 
     @model_validator(mode="after")
     def compatible_request(self):
@@ -1241,7 +1245,9 @@ def _frontiers(request, candidates):
         )
 
 
-def optimize_portfolio(request: OptimizationRequest) -> OptimizationResult:
+def optimize_portfolio(
+    request: OptimizationRequest, *, on_candidate: Callable[[Candidate, int, int], None] | None = None
+) -> OptimizationResult:
     """Enumerate and screen an explicitly bounded commitment grid."""
     with localcontext() as context:
         context.prec = 60
@@ -1264,10 +1270,13 @@ def optimize_portfolio(request: OptimizationRequest) -> OptimizationResult:
             )
         ).pro_forma
         grid = iter(_grid(request, offers, pruning))
-        candidates = tuple(
-            _evaluate(request, offers, vector, number, policies)
-            for number, vector in enumerate(islice(grid, request.evaluation_limit), 1)
-        )
+        rows = []
+        for number, vector in enumerate(islice(grid, request.evaluation_limit), 1):
+            candidate = _evaluate(request, offers, vector, number, policies)
+            if on_candidate is not None:
+                on_candidate(candidate, number, min(grid_size, request.evaluation_limit))
+            rows.append(candidate)
+        candidates = tuple(rows)
         # Allow the search to account for trailing impossible subtrees. If a further
         # valid vector exists, it and its unvisited successors remain unevaluated.
         if len(candidates) == request.evaluation_limit:

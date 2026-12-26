@@ -1,6 +1,8 @@
 """Versioned exact portfolio storage. Callers own transaction commit and delivery."""
 
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
@@ -738,16 +740,69 @@ def _summary(result, version):
     }
 
 
-def persist_portfolio_run(
+@dataclass(frozen=True)
+class PreparedPortfolioExecution:
+    config_id: UUID
+    version_id: UUID
+    version_number: int
+    config_sha256: str
+    kind: RunKind
+    engine_version: str
+    input_sha256: str
+    execution_json: dict
+    base: PortfolioRequest
+    execution: PortfolioExecution
+    result_type: type
+    summary_basis: MonetaryBasis
+
+
+def prepare_portfolio_execution(
     session: Session,
     *,
     config_id: UUID,
     version_id: UUID,
     execution: PortfolioExecution,
     actor_id: UUID,
+) -> PreparedPortfolioExecution:
+    """Validate ownership and resolve immutable inputs without evaluating engines."""
+    config = get_portfolio_config(session, config_id)
+    _writer(session, actor_id, config.owner_id)
+    version = get_portfolio_version(session, config_id, version_id)
+    base, validated_exec, envelope = _run_inputs(session, version, execution)
+    engine, result_type = _ENGINES[validated_exec.kind]
+    input_sha = _input_hash(version, validated_exec.kind, engine, envelope)
+    return PreparedPortfolioExecution(
+        config_id=config.id,
+        version_id=version.id,
+        version_number=version.version,
+        config_sha256=version.config_sha256,
+        kind=validated_exec.kind,
+        engine_version=engine,
+        input_sha256=input_sha,
+        execution_json=envelope,
+        base=base,
+        execution=validated_exec,
+        result_type=result_type,
+        summary_basis=MonetaryBasis(
+            currency=version.currency, scale=version.amount_unit
+        ),
+    )
+
+
+def publish_portfolio_run(
+    session: Session,
+    *,
+    config_id: UUID,
+    version_id: UUID,
+    kind: RunKind,
+    engine_version: str,
+    input_sha256: str,
+    execution_json: dict,
+    result: PortfolioExecutionResult,
+    actor_id: UUID,
     idempotency_key: str | None = None,
 ) -> tuple[PortfolioRun, bool]:
-    """Evaluate pinned inputs and publish the result, actor key and audit together."""
+    """Atomically publish a precomputed portfolio result, actor key and audit event."""
     config = get_portfolio_config(session, config_id)
     _writer(session, actor_id, config.owner_id)
     if idempotency_key is not None and (
@@ -755,9 +810,11 @@ def persist_portfolio_run(
     ):
         raise ValueError("Idempotency keys require 1–128 characters")
     version = get_portfolio_version(session, config_id, version_id)
-    base, execution, envelope = _run_inputs(session, version, execution)
-    engine, result_type = _ENGINES[execution.kind]
-    input_sha = _input_hash(version, execution.kind, engine, envelope)
+    expected_engine, result_type = _ENGINES[kind]
+    if engine_version != expected_engine or not isinstance(result, result_type):
+        raise TypeError("Portfolio result differs from its pinned engine or kind")
+    if _input_hash(version, kind, engine_version, execution_json) != input_sha256:
+        raise ValueError("Portfolio execution hash differs from its pinned version")
 
     def by_key():
         if idempotency_key is None:
@@ -772,7 +829,7 @@ def persist_portfolio_run(
             )
         )
         if found is not None and (
-            found.config_version_id != version.id or found.input_sha256 != input_sha
+            found.config_version_id != version.id or found.input_sha256 != input_sha256
         ):
             raise ValueError("Idempotency key was used with different portfolio inputs")
         return found
@@ -783,7 +840,7 @@ def persist_portfolio_run(
             .options(defer(PortfolioRun.result_json))
             .where(
                 PortfolioRun.config_version_id == version.id,
-                PortfolioRun.input_sha256 == input_sha,
+                PortfolioRun.input_sha256 == input_sha256,
             )
         )
 
@@ -791,25 +848,24 @@ def persist_portfolio_run(
     if acknowledged is not None:
         return acknowledged, False
     existing = by_input()
-    pending = None
-    if existing is None:
-        result = _evaluate(base, execution)
-        if not isinstance(result, result_type):
-            raise TypeError("Portfolio result differs from its execution kind")
-        payload = result.model_dump(mode="json")
-        result_sha = _sha(payload, MAX_RESULT_BYTES)
-        pending = PortfolioRun(
+    payload = result.model_dump(mode="json")
+    result_sha = _sha(payload, MAX_RESULT_BYTES)
+    pending = (
+        None
+        if existing is not None
+        else PortfolioRun(
             config_id=config_id,
             config_version_id=version_id,
-            kind=execution.kind,
-            engine_version=engine,
-            input_sha256=input_sha,
+            kind=kind,
+            engine_version=engine_version,
+            input_sha256=input_sha256,
             result_sha256=result_sha,
             result_json=payload,
-            execution_json=envelope,
+            execution_json=execution_json,
             created_by=actor_id,
             **_summary(result, version),
         )
+    )
     try:
         with _write_savepoint(session):
             run = existing
@@ -825,7 +881,7 @@ def persist_portfolio_run(
                     run = by_input()
                     if run is None:
                         raise
-                    if run.result_sha256 != pending.result_sha256:
+                    if run.result_sha256 != result_sha:
                         raise ValueError(
                             "Concurrent portfolio execution returned different results"
                         ) from None
@@ -860,6 +916,89 @@ def persist_portfolio_run(
         if acknowledged is not None:
             return acknowledged, False
         raise
+
+
+def persist_portfolio_run(
+    session: Session,
+    *,
+    config_id: UUID,
+    version_id: UUID,
+    execution: PortfolioExecution,
+    actor_id: UUID,
+    idempotency_key: str | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> tuple[PortfolioRun, bool]:
+    """Evaluate pinned inputs and publish the result, actor key and audit together."""
+    prepared = prepare_portfolio_execution(
+        session,
+        config_id=config_id,
+        version_id=version_id,
+        execution=execution,
+        actor_id=actor_id,
+    )
+    if idempotency_key is not None and (
+        not idempotency_key.strip() or len(idempotency_key) > 128
+    ):
+        raise ValueError("Idempotency keys require 1–128 characters")
+    if idempotency_key is not None:
+        found = session.scalar(
+            select(PortfolioRun)
+            .options(defer(PortfolioRun.result_json))
+            .join(PortfolioRunKey, PortfolioRunKey.run_id == PortfolioRun.id)
+            .where(
+                PortfolioRunKey.actor_id == actor_id,
+                PortfolioRunKey.idempotency_key == idempotency_key,
+            )
+        )
+        if found is not None:
+            if (
+                found.config_version_id != prepared.version_id
+                or found.input_sha256 != prepared.input_sha256
+            ):
+                raise ValueError(
+                    "Idempotency key was used with different portfolio inputs"
+                )
+            return found, False
+    existing = session.scalar(
+        select(PortfolioRun)
+        .options(defer(PortfolioRun.result_json))
+        .where(
+            PortfolioRun.config_version_id == prepared.version_id,
+            PortfolioRun.input_sha256 == prepared.input_sha256,
+        )
+    )
+    if existing is not None:
+        return publish_portfolio_run(
+            session,
+            config_id=config_id,
+            version_id=version_id,
+            kind=prepared.kind,
+            engine_version=prepared.engine_version,
+            input_sha256=prepared.input_sha256,
+            execution_json=prepared.execution_json,
+            result=prepared.result_type.model_validate(
+                load_portfolio_result(session, config_id, existing.id).model_dump(
+                    mode="json"
+                )
+            ),
+            actor_id=actor_id,
+            idempotency_key=idempotency_key,
+        )
+    result = _evaluate(prepared.base, prepared.execution)
+    if on_progress is not None:
+        on_progress(1, 1)
+    return publish_portfolio_run(
+        session,
+        config_id=config_id,
+        version_id=version_id,
+        kind=prepared.kind,
+        engine_version=prepared.engine_version,
+        input_sha256=prepared.input_sha256,
+        execution_json=prepared.execution_json,
+        result=result,
+        actor_id=actor_id,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _page(limit, offset):

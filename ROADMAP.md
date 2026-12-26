@@ -47,5 +47,6 @@
 | Phase 6, Block B | Deterministic economic stress, borrower transmission, scenario comparison and bounded sensitivity | Complete and approved |
 | Phase 6, Block C | Bounded new lending allocation, hard constraints, stress resilience and Pareto alternatives | Complete and approved |
 | Phase 6, Block D1 | Immutable portfolio, stress, sensitivity and optimization persistence on PostgreSQL | Complete and approved |
+| Phase 6, Block D2 | Authenticated portfolio API, owner/admin privacy, PostgreSQL worker integration and handoff | Implemented, awaiting review |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).
