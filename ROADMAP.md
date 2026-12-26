@@ -41,6 +41,7 @@
 | Phase 5, Block C | Corporate loan, bond, equity and mixed financing comparison | Complete and approved |
 | Phase 5, Block D1 | Versioned financial advisory configurations and immutable execution persistence | Complete and approved |
 | Phase 5, Block D2 | Authenticated advisory API, queued execution and frontend handoff | Complete, committed locally (`fdeaee9`) |
-| Phase 5, Block D3 | Deal structuring, counterfactual advisor, corporate financing and advisory memorandum workspace | Implemented locally, awaiting visual review |
+| Phase 5, Block D3 | Deal structuring, counterfactual advisor, corporate financing and advisory memorandum workspace | Complete, committed locally (`fc4f13b`) |
+| Phase 5, Block D4 | Advisory financial parity, end-to-end verification and printed memoranda | Complete and approved for local commit. Phase 5 publication awaits separate approval. |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

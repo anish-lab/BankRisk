@@ -56,7 +56,7 @@ rtk uv lock --check
 
 Use a separate PostgreSQL database for the full backend tests and real-corpus checks. With `TEST_DATABASE_URL` set to a fresh disposable database, `rtk uv run --locked python -m scripts.verify_analysis_corpus --worker` checks prepared inputs and analytical outputs against the direct engines. Use a **different** empty database named `bankrisk_3i_live_*` to run `rtk uv run --locked python -m scripts.verify_job_lifecycle data/raw/Infosys/FY2025.pdf` with an authorized local PDF. The lifecycle verifier starts its own API and worker, checks upload, deduplication, permission enforcement and job transitions, and records logs under ignored `data/phase3i/`.
 
-Corpus parity measures agreement with the direct financial engines. Fresh uploads can have unavailable or provisional results without reviewed source context, and small peer cohorts restrict benchmarking. Evidence exposes source metadata and calculations. Forecasting, valuation, corporate lending, deal structuring, portfolio analysis and embedded source documents are future scope.
+Corpus parity measures agreement with the direct financial engines. Fresh uploads can have unavailable or provisional results without reviewed source context, and small peer cohorts restrict benchmarking. Evidence exposes source metadata and calculations. Linked forecasts, valuation, corporate credit assessment and financial advisory are implemented. Portfolio analysis and embedded source documents remain future work.
 
 ## Guide
 
@@ -98,3 +98,9 @@ uv run --locked python -m scripts.run_reference_case --config data/analysis/d1/w
 ```
 
 See [FORECASTING.md](docs/analysis/FORECASTING.md), [VALUATION.md](docs/analysis/VALUATION.md) and [FORECAST_VALUATION_HANDOFF.md](docs/dashboard/FORECAST_VALUATION_HANDOFF.md).
+
+## Financial advisory
+
+The **Advisory** workspace supports deal structuring, counterfactual credit analysis, corporate financing comparison and A4 memoranda. The existing engines run through FastAPI and a PostgreSQL worker. Each result records the immutable configuration version, source references, engine version and disclosures. Use an analyst account to configure or run a case, or a viewer account to explore completed cases.
+
+Start PostgreSQL, apply migrations, and start the API, worker and frontend using the [advisory handoff](docs/dashboard/FINANCIAL_ADVISORY_HANDOFF.md). It includes the synthetic demonstration, the authorized hypothetical Wipro workflow and printing instructions. Results depend on supplied assumptions and evidence. Annual forecasts have limited intrayear resolution, and the application leaves incomplete credit and market evidence visible for analyst review.

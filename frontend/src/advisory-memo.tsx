@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Alternative, CandidateDetail, Diagnostics, RunDetail, VersionDetail } from './advisory-api';
-import { constraintLabel, percent } from './advisory-format';
+import { constraintLabel, financingApplicability, percent } from './advisory-format';
 import { amount, kindNames, Ledger, State } from './advisory-results';
 import { dateLabel, human } from './format';
 
@@ -9,6 +9,7 @@ export function AdvisoryMemo({ company, run, diagnostics, evidence, alternatives
   alternatives: Alternative[]; details: CandidateDetail[]; demoLabel: string | null; ready: boolean;
 }) {
   const financing = details.find((item) => item.advisory_type === 'corporate_financing');
+  const isFinancing = run.advisory_type === 'corporate_financing';
   const remediation = details.find((item) => item.advisory_type === 'counterfactual_credit' && 'candidate' in item.result);
   const assessment = evidence?.inputs.assessment;
   const scope = assessment && typeof assessment === 'object' && !Array.isArray(assessment) ? assessment : evidence?.inputs;
@@ -49,11 +50,16 @@ export function AdvisoryMemo({ company, run, diagnostics, evidence, alternatives
         <li key={index}>{human(item.purpose)} · Candidate {item.candidate_ordinal}{item.binding_constraints.length ? ` · Binding: ${item.binding_constraints.map(human).join(', ')}` : ''}</li>
       )}</ul>)}
       {details.length > 0 && section('Borrower and bank trade-offs', <table className="credit-table">
-        <thead><tr><th>Proposal</th><th>Net funding</th><th>Cost</th><th>Bank RAROC</th><th>Expected loss</th></tr></thead>
-        <tbody>{details.map(({ summary: row }) => <tr key={`${row.group}-${row.ordinal}`}>
-          <td>{row.group === 'original' ? 'Original' : `#${row.ordinal}`} · <State status={row.status} /></td>
-          <td>{amount(run, row.net_funding)}</td><td>{amount(run, row.borrower_or_debt_cost)}</td>
-          <td>{percent(row.bank_raroc)}</td><td>{amount(run, row.expected_credit_loss)}</td></tr>)}</tbody></table>)}
+        <thead><tr><th>Proposal</th><th>Net funding</th><th>{isFinancing ? 'Contractual debt cost' : 'Borrower financing cost'}</th>
+          <th>Bank RAROC</th><th>Expected loss</th></tr></thead>
+        <tbody>{details.map(({ summary: row }) => {
+          const { debt, loan } = financingApplicability(row.allocation);
+          return <tr key={`${row.group}-${row.ordinal}`}>
+            <td>{row.group === 'original' ? 'Original' : `#${row.ordinal}`} · <State status={row.status} /></td>
+            <td>{amount(run, row.net_funding)}</td><td>{debt === false ? 'Not applicable' : amount(run, row.borrower_or_debt_cost)}</td>
+            <td>{loan === false ? 'Not applicable' : percent(row.bank_raroc)}</td>
+            <td>{loan === false ? 'Not applicable' : amount(run, row.expected_credit_loss)}</td></tr>;
+        })}</tbody></table>)}
       {run.advisory_type === 'counterfactual_credit' && (remediation || diagnostics.isolated_requirements.length > 0) &&
         section('Counterfactual remediation', <>
           {remediation && remediation.advisory_type === 'counterfactual_credit' && 'candidate' in remediation.result &&
@@ -68,7 +74,7 @@ export function AdvisoryMemo({ company, run, diagnostics, evidence, alternatives
       {(missing.length > 0 || diagnostics.information_requests.length > 0) && section('Material missing information', <ul>
         {diagnostics.information_requests.length > 0
           ? diagnostics.information_requests.map((item) => <li key={item.code}>{item.evidence_requested}</li>)
-          : missing.slice(0, 12).map(([label, count]) => <li key={label}>{human(label)} · {count}</li>)}
+          : missing.slice(0, 12).map(([label, count]) => <li key={label}>{constraintLabel(label)} · {count}</li>)}
         {diagnostics.information_requests.length === 0 && missing.length > 12 && <li>{missing.length - 12} additional items in run diagnostics.</li>}
       </ul>)}
       {section('Assumptions and limitations', <>
