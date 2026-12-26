@@ -48,6 +48,7 @@ import { DocumentsView, WorkspaceView } from './operations';
 import { ModelingView } from './modeling';
 import { CorporateBankingView } from './credit';
 import { AdvisoryWorkspace } from './advisory';
+import { PortfolioWorkspace } from './portfolio';
 import { readView, views } from './research';
 import type { ResearchContext, View } from './research';
 import './styles.css';
@@ -502,7 +503,9 @@ function Workspace({
         <div className="masthead-left">
           <Brand />
           <span className="masthead-divider" />
-          <span className="workspace-name">{view === 'advisory' ? 'Financial advisory' : 'Company research'}</span>
+          <span className="workspace-name">
+            {view === 'advisory' ? 'Financial advisory' : view === 'portfolio' ? 'Portfolio risk' : 'Company research'}
+          </span>
         </div>
         <div className="masthead-right">
           <span className="session-role">{human(user.role)}</span>
@@ -512,7 +515,7 @@ function Workspace({
         </div>
       </header>
       <main className="workspace">
-        {view !== 'credit' && view !== 'advisory' && (
+        {view !== 'credit' && view !== 'advisory' && view !== 'portfolio' && (
           <nav className="context" aria-label="Analysis selection">
           <Select
             label="Company"
@@ -591,7 +594,7 @@ function Workspace({
           <Empty>Loading workspace…</Empty>
         ) : (
           <>
-            {activeCompany && view !== 'credit' && view !== 'advisory' && (
+            {activeCompany && view !== 'credit' && view !== 'advisory' && view !== 'portfolio' && (
               <div className="company-heading">
                 <div>
                   <h1>{activeCompany.legal_name}</h1>
@@ -660,6 +663,8 @@ function Workspace({
                 period={period}
                 basis={basis}
               />
+            ) : view === 'portfolio' ? (
+              <PortfolioWorkspace key={`portfolio-${user.id}`} user={user} />
             ) : view === 'documents' ? (
               <DocumentsView
                 key={activeCompany?.id}
@@ -1023,7 +1028,7 @@ function Workspace({
             )}
           </>
         )}
-        {view !== 'advisory' && <footer className="workspace-footer">
+        {view !== 'advisory' && view !== 'portfolio' && <footer className="workspace-footer">
           <span>
             BankRisk <span>·</span> Financial research workspace
           </span>

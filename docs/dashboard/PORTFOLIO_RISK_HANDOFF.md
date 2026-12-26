@@ -60,4 +60,17 @@ Job progress, cancellation, retry, and result lookup reuse `/api/v1/jobs/{job_id
 
 - Input payload limit: **8 MiB** (`413 payload_too_large`). Result payload limit: **64 MiB**.
 - All public endpoints redact `document_path`, `export_path`, `storage_path`, credentials, tokens, and local filesystem paths.
-- Known limitations: no Phase 6 D3 frontend UI yet; no live FX or market data; actual Wipro credit schedules, PD, LGD, ratings, and collateral remain unavailable.
+- Known limitations: no live FX or market data; actual Wipro credit schedules, PD, LGD, ratings, and collateral remain unavailable; single-run A4 memoranda do not combine unrelated runs.
+
+## Frontend Workspace (Phase 6 D3)
+
+- **Route & context:** `?view=portfolio` (`Portfolio` tab in top navigation), kept strictly distinct from individual company research context.
+- **Modules:** `frontend/src/portfolio-api.ts`, `frontend/src/portfolio-format.ts`, `frontend/src/portfolio.css`, `frontend/src/portfolio-views.tsx`, `frontend/src/portfolio-form.tsx`, `frontend/src/portfolio-memo.tsx`, `frontend/src/portfolio.tsx`, and `frontend/tests/portfolio.test.mjs`.
+- **Views:**
+  - `Overview` — ledger KPI strip, contractual/hypothetical/proposed classification, borrower & sector EAD bars, policy breaches, review priorities, partial vs complete loss separation, facility summary & evidence drawer.
+  - `Ledger & config` — readiness diagnostics, structured immutable version editor (exact decimal strings; blank for missing fields) + collapsible Advanced JSON editor.
+  - `Concentration` — borrower, group, sector, geography, security and maturity buckets, exposure measure selection, policy headroom and scheduled repayments. Secured EAD comes from security classification. Recovery-assessed EAD can include unsecured exposures with known zero recovery.
+  - `Stress testing` — direct credit and forecast-backed transmission, borrower/period impact with DSCR, operating profit, cash and covenant breaches, and separate percentage-point and relative percentage deltas. Incomplete scenarios are excluded from ranking.
+  - `Optimization` — grid accounting, paginated risk–return plot of complete candidates, backend Pareto membership, grouped alternatives, adverse loss and existing/proposed exposure. Candidate comparisons separate breaches, missing evidence and satisfied binding checks.
+  - `Memorandum` — deterministic single-run A4 print-ready PDF (`@media print` hides navigation, toolbar, header, and controls; full single-line SHA-256 lineage).
+- **Local startup:** start PostgreSQL 16 (`docker compose up -d`), run `alembic upgrade head`, start FastAPI (`uvicorn backend.app.main:create_app --factory`), run the persistent PostgreSQL worker, and run `npm run dev` in `frontend/`. Sign in as an authorized analyst or admin (private portfolios are never exposed via demo bootstrap).
