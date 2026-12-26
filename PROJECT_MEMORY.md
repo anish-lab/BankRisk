@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 6 · Block D1 portfolio persistence
+
+- Approved Block C committed locally as `a49f6e3`. The 50 focused checks passed. Independent enumeration confirmed that out of 121 grid combinations, only 11 sum to the required 1,000 and the other 110 cannot satisfy both deployment and budget.
+- Added `0007_portfolio_risk` and the [portfolio repository](backend/app/db/portfolio_repository.py). Four shared tables store owned portfolio headers, immutable version history, completed exact result envelopes and actor-scoped execution keys. Composite relationships prevent cross-portfolio lineage. PostgreSQL mutation guards, row locks, canonical hashes, payload limits and caller-controlled savepoints preserve lineage and audit integrity. Upstream company, basis, date, scale and snapshots are checked before pinning. Public evidence is redacted. No API, worker or frontend integration is part of D1.
+- PostgreSQL round trips matched direct assessment EAD 1,000, HHI 0.30 and EL 7, plus RAROC 25.71% in the pricing case. Stress preserved EL 4 → 18, DSCR 2.00× → 0.77×, linked forecast inputs and reconciled statements. Optimization retained 500/500 with profit 20 and EL 7, and adverse 400/600 with profit 19 and stressed loss 6.8. All 121 grid combinations and ordered alternatives were accounted for. The ignored Wipro reference matched across all three engines with 90% stress and 95% conditional allocation coverage, without a complete portfolio EL.
+- Verification passed 24 focused portfolio, advisory and credit persistence tests and all 368 backend tests on isolated PostgreSQL 16 with zero failures or skips. The existing Starlette/httpx deprecation warning remains. Alembic upgrade/downgrade/upgrade, schema diff, Ruff and dependency lock passed. The unchanged 22-test frontend baseline was reused. Removed the three D1 test databases and confirmed the development database remained present. D1 was approved for local commit.
+
 ## Phase 6 · Block C corporate lending allocation optimization
 
 - Approved Block B committed locally as `3d3fabd`. Its 35 focused tests passed at approval. The utilization fixture reconciles 80 outstanding plus 40 undrawn at 50% CCF to EAD 100. Drawing 20 leaves 100 outstanding and 20 undrawn, producing EAD 110.

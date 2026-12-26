@@ -36,6 +36,8 @@ Phase 3H-3 adds `backend/app/services/analysis_inputs.py` and `analysis.py`. Imm
 
 Phase 3H-4 adds `backend/app/services/jobs.py` and the independent `backend.app.worker` process. PostgreSQL leases and `FOR UPDATE SKIP LOCKED` claims coordinate workers. The extraction stage runs outside database transactions; immutable snapshot persistence and analysis completion use fenced transactions. The job result and successful analysis run commit together. The existing synchronous API remains available.
 
-Keep one Python backend with separate extraction, normalization, accounting checks and storage modules. Preserve reports on disk. PostgreSQL with SQLAlchemy and Alembic stores metadata, observations, versions and review history. The versioned FastAPI foundation supports authenticated workspace operations. Gemini and the React and TypeScript frontend remain future integration work.
+Phase 6 D1 adds the [portfolio repository](backend/app/db/portfolio_repository.py) and migration `0007_portfolio_risk`. One owned portfolio header points to immutable versions. Assessment, stress, sensitivity and optimization runs pin the exact version and source hashes. A shared result envelope preserves financial values, scenario ordering and candidate identity, with atomic auditing and actor-scoped idempotency. This storage layer has no portfolio endpoints, worker dispatch or frontend. See the [database schema reference](docs/dashboard/DATABASE_SCHEMA.md#migration-0007_portfolio_risk-phase-6-d1).
+
+The Python backend separates extraction, normalization, financial engines and storage. Original reports stay on disk. PostgreSQL stores metadata, observations, versions and review history. The React workspace uses the versioned, authenticated FastAPI foundation for implemented financial workflows.
 
 See [financial definitions](DATA_DICTIONARY.md) and [milestones](PHASE_1.md).

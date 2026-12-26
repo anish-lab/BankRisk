@@ -61,7 +61,7 @@ class AdvisorySources(Contract):
     credit_run_id: UUID | None = None
 
 
-def _digest(payload: Any, byte_limit: int | None = None) -> str:
+def _digest(payload: Any, byte_limit: int | None = None, *, label: str = "Advisory") -> str:
     data = json.dumps(
         payload,
         sort_keys=True,
@@ -70,7 +70,7 @@ def _digest(payload: Any, byte_limit: int | None = None) -> str:
         allow_nan=False,
     ).encode("utf-8")
     if byte_limit is not None and len(data) > byte_limit:
-        raise ValueError(f"Advisory payload exceeds the {byte_limit}-byte limit")
+        raise ValueError(f"{label} payload exceeds the {byte_limit}-byte limit")
     return hashlib.sha256(data).hexdigest()
 
 

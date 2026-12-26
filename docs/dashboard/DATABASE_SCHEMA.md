@@ -142,3 +142,22 @@ Source validation checks company, reporting scope, accounting standard, currency
 All financial results round-trip as canonical Decimal strings in JSONB, retaining array order, negative amounts, zero and JSON null. Maximum feasible net proceeds and search size use unconstrained PostgreSQL `NUMERIC`. The repository reconstructs the top-level input from its immutable version and verifies the full canonical result hash. Rejected candidates and derived operational projections are preserved. No separate candidate tables or copies of source documents are needed. Writes reject inputs over 8 MiB or complete results over 64 MiB and respect the existing 1,000-evaluation limit. Oversized outputs are rejected in full.
 
 Repository operations live in `backend/app/db/advisory_repository.py`. Use `create_advisory_config`, `append_advisory_version`, configuration and version lookups, `persist_advisory_run`, `list_advisory_runs`, `load_advisory_result`, `get_advisory_candidate` and `get_advisory_alternative`. This migration supplies storage only.
+
+## Migration `0007_portfolio_risk` (Phase 6 D1)
+
+Four additive tables share one schema across portfolio assessment, stress, sensitivity and allocation optimization. Facility, scenario and candidate rows stay in typed, ordered result envelopes. This keeps the pinned snapshot and every outcome in one atomic write.
+
+| Table | Relationship and storage |
+|---|---|
+| `portfolio_configurations` | Owned logical portfolio, owner-scoped name and latest version pointer. Writers lock the header before appending a version. |
+| `portfolio_config_versions` | Version number, reporting date/currency/scale, predecessor, exact facility and policy inputs, checked borrower/source registry, editor, change reason and configuration hash. |
+| `portfolio_runs` | Pinned version, execution kind, engine version, input and result hashes, original actor, input envelope, typed result and indexed portfolio chronology. Exact Decimal summary EAD and EL are optional. Optimization history can filter feasible and truncated runs. |
+| `portfolio_run_keys` | Actor and idempotency key paired to an immutable execution. A new key keeps its binding when an earlier financial result is reused. |
+
+Composite foreign keys constrain a predecessor and a run to the same portfolio. ORM listeners plus PostgreSQL UPDATE, DELETE and TRUNCATE triggers protect immutable versions, executions and idempotency keys. The repository checks ownership for writes, atomically records audit events, and keeps commit and rollback with the caller. Run deduplication binds the version, engine, exact execution arguments and source pins. Savepoints handle races and roll back results, key bindings and audit events together.
+
+Facility source references are repository-validated assessment or advisory run UUIDs. They must match the borrower’s registered company and reporting basis, and the source currency, unit and period must be compatible. Upstream version IDs and hashes are pinned in JSON because a portfolio has many facility references and upstream records are immutable. Linked borrower forecasts are checked against an immutable forecast configuration or against exact completed affordability scenario rows. Links preserve provenance without replacing portfolio assumptions. Proposed facilities retain their hypothetical classification in stored optimization envelopes.
+
+Financial payloads store exact Decimal strings, including negative amounts and explicit zero, with JSON null for unavailable results. Headline EAD and complete EL use unconstrained `NUMERIC` on PostgreSQL. A headline is left null when a comparable reporting view is unavailable. The execution envelope omits a repeated base portfolio and reconstructs it from the pinned version. Reads check canonical hashes. The input and result caps are 8 MiB and 64 MiB respectively. Oversized payloads are rejected in full. No partial or truncated storage is used to satisfy a payload cap.
+
+The [portfolio repository](../../backend/app/db/portfolio_repository.py) provides portfolio and version history, completed execution, typed reload, scenario and facility lookup, candidate pagination and feasibility filtering, selected allocations and redacted evidence. Candidate filters preserve original ordinals. Redacted evidence removes known path and credential fields while preserving IDs and hashes. Raw typed outputs and snapshots are internal. This revision supplies persistence only; downstream clients must apply their authorization and public projection before exposing portfolio data.

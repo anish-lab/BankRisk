@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -1124,3 +1125,104 @@ class AdvisoryRunKey(Base):
 @event.listens_for(AdvisoryRunKey, "before_delete")
 def _forbid_advisory_history_mutation(mapper, connection, target):
     raise ValueError("Advisory history is append-only")
+
+
+class PortfolioConfig(Base):
+    """Owned logical portfolio. The current version advances under a row lock."""
+
+    __tablename__ = "portfolio_configurations"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "name", name="uq_portfolio_owner_name"),
+        CheckConstraint("current_version >= 1", name="positive_current_version"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PortfolioVersion(Base):
+    """Exact portfolio assumptions and checked upstream lineage."""
+
+    __tablename__ = "portfolio_config_versions"
+    __table_args__ = (
+        UniqueConstraint("config_id", "version", name="uq_portfolio_version_number"),
+        UniqueConstraint("config_id", "id", name="uq_portfolio_version_identity"),
+        UniqueConstraint("supersedes_id", name="uq_portfolio_version_successor"),
+        ForeignKeyConstraint(
+            ["config_id", "supersedes_id"], ["portfolio_config_versions.config_id", "portfolio_config_versions.id"],
+            name="fk_portfolio_same_config_predecessor", ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "(version = 1 AND supersedes_id IS NULL) OR (version > 1 AND supersedes_id IS NOT NULL AND supersedes_id <> id)",
+            name="valid_version_lineage",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("portfolio_configurations.id", ondelete="RESTRICT"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    supersedes_id: Mapped[UUID | None] = mapped_column(UUIDType)
+    valuation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_unit: Mapped[str] = mapped_column(String(64), nullable=False)
+    config_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    portfolio_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    source_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    change_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PortfolioRun(Base):
+    """Completed assessment, stress execution or optimization over a pinned version."""
+
+    __tablename__ = "portfolio_runs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["config_id", "config_version_id"], ["portfolio_config_versions.config_id", "portfolio_config_versions.id"],
+            name="fk_portfolio_run_same_config_version", ondelete="RESTRICT",
+        ),
+        UniqueConstraint("config_version_id", "input_sha256", name="uq_portfolio_run_inputs"),
+        CheckConstraint("kind IN ('assessment', 'stress', 'sensitivity', 'optimization')", name="valid_kind"),
+        CheckConstraint("status IN ('complete', 'incomplete', 'invalid')", name="valid_status"),
+        Index("ix_portfolio_runs_config_created", "config_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(UUIDType, primary_key=True, default=uuid4)
+    config_id: Mapped[UUID] = mapped_column(UUIDType, nullable=False)
+    config_version_id: Mapped[UUID] = mapped_column(UUIDType, nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    input_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    result_sha256: Mapped[str] = mapped_column(SHA256Type, nullable=False)
+    exposure_at_default: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    expected_loss: Mapped[Decimal | None] = mapped_column(ExactDecimal())
+    has_feasible: Mapped[bool | None] = mapped_column(Boolean)
+    truncated: Mapped[bool | None] = mapped_column(Boolean)
+    execution_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    result_json: Mapped[dict[str, Any]] = mapped_column(JSONDoc, nullable=False)
+    created_by: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PortfolioRunKey(Base):
+    """Immutable acknowledgement even when another actor already ran the same inputs."""
+
+    __tablename__ = "portfolio_run_keys"
+    actor_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(UUIDType, ForeignKey("portfolio_runs.id", ondelete="RESTRICT"), nullable=False)
+
+
+@event.listens_for(PortfolioVersion, "before_update")
+@event.listens_for(PortfolioVersion, "before_delete")
+@event.listens_for(PortfolioRun, "before_update")
+@event.listens_for(PortfolioRun, "before_delete")
+@event.listens_for(PortfolioRunKey, "before_update")
+@event.listens_for(PortfolioRunKey, "before_delete")
+def _forbid_portfolio_history_mutation(mapper, connection, target):
+    raise ValueError("Portfolio history is append-only")
