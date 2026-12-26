@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 6 · Block B economic and portfolio stress
+
+- Approved Block A committed locally as `0f85181`. Targeted review confirmed facility and group deduplication, currency/scale isolation, loss-horizon compatibility, capital-year RAROC, seasoned pricing limitations and incomplete policy treatment for unknown classifications.
+- Added `backend/app/analysis/portfolio_stress.py`, independent tests and [stress methodology](docs/analysis/PORTFOLIO_STRESS_TESTING.md). Baseline inputs remain immutable. Scenario shocks resolve per parameter by borrower, sector and portfolio precedence. The engine reuses linked forecasts, borrower ratios, credit and collateral calculations, pricing and portfolio aggregation. Fixed coupons, EAD, collateral LGD, capital and missing-input restrictions are explicit. Sensitivities are bounded at 100 exact Decimal cells.
+- Independent checks confirmed loss 4 → 18 (+14, +350%), fixed/floating pricing at 10%/12% and 56% stressed RAROC, collateral recovery 100 → 50 and modeled EAD 100 → 110. The reconciled forecast returned year-one revenue 900, operating profit 50, CFADS 92.5 and DSCR about 0.77×, with a 38.75 cash shortfall and stressed covenant breaches.
+- Wipro-inclusive hypothetical replay known losses were ₹5.6, ₹10.675, ₹20.85, ₹5.6, ₹10.675 and ₹21.8925 crore for baseline, moderate, severe, interest rate, IT downturn and combined adverse. Each run retained 90% EAD coverage and unavailable complete loss. Combined EAD reached ₹1,050 crore after modeling ₹50 crore of draws. The local configuration, replay and results are ignored under `data/analysis/portfolio/`.
+- The full isolated PostgreSQL 16 regression passed 342 tests with zero failures or skips and the existing Starlette/httpx warning. After extending the capital safeguard to forecast-only shocks, all 35 focused portfolio tests, the hypothetical replay, Ruff and the dependency-lock check passed. The 22-test frontend baseline was reused. Removed `bankrisk_p6b_verify` and confirmed the development database was intact. Approval review reran the 35 focused tests. The 20-unit draw increased EAD by 10 because the undrawn exposure already carried a 50% conversion factor. Approved for local commit.
+
 ## Phase 6 · Block A corporate loan portfolio risk
 
 - Branched `feature/portfolio-management-risk-simulation` from published Phase 5 checkpoint `36945e8b8e22c96801157b990d5d98211f52e217`. Added `backend/app/analysis/portfolio_risk.py`, independent tests and [portfolio methodology](docs/analysis/PORTFOLIO_RISK.md). Contractual and hypothetical exposures remain separate. Native currency and scale are isolated unless conversion is complete and explicitly sourced.
