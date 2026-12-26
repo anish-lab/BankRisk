@@ -25,10 +25,15 @@ from test_portfolio_stress import custom, point
 from alembic import command
 from backend.app.analysis.portfolio_optimization import (
     OptimizationOptions,
+    OptimizationRequest,
     ScopedPolicy,
     optimize_portfolio,
 )
-from backend.app.analysis.portfolio_risk import MonetaryBasis
+from backend.app.analysis.portfolio_risk import (
+    MonetaryBasis,
+    PortfolioRequest,
+    analyze_portfolio,
+)
 from backend.app.analysis.portfolio_stress import (
     StressOptions,
     StressRequest,
@@ -116,7 +121,9 @@ def _assert_no_private_evidence(obj):
 def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
     tmp_path: Path, inputs
 ):
-    client, app, engine = _make_app(tmp_path)
+    # The parity fixture asserts that unrelated accounts see an empty job queue.
+    # Its optional PostgreSQL database is separate from the shared regression database.
+    client, app, engine = _make_app(tmp_path, os.environ.get("BANKRISK_PORTFOLIO_TEST_DATABASE_URL"))
     worker = Worker(make_session_factory(engine), export_root=tmp_path / "exports")
     try:
         # OpenAPI exposes versioned portfolio endpoints
@@ -126,17 +133,18 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         assert "/api/v1/portfolios/configs/{config_id}/runs/{run_id}/pareto" in schema["paths"]
 
         # Create admin, owner analyst, second analyst, and viewer
-        _login(client, "admin@example.test")
+        _login(client, "portfolio-parity-admin@example.test")
+        _promote(engine, "portfolio-parity-admin@example.test", "admin")
         owner_client = TestClient(app)
-        _login(owner_client, "owner@example.test")
-        _promote(engine, "owner@example.test", "analyst")
+        _login(owner_client, "portfolio-parity-owner@example.test")
+        _promote(engine, "portfolio-parity-owner@example.test", "analyst")
 
         other_client = TestClient(app)
-        _login(other_client, "other@example.test")
-        _promote(engine, "other@example.test", "analyst")
+        _login(other_client, "portfolio-parity-other@example.test")
+        _promote(engine, "portfolio-parity-other@example.test", "analyst")
 
         viewer_client = TestClient(app)
-        _login(viewer_client, "viewer@example.test")
+        _login(viewer_client, "portfolio-parity-viewer@example.test")
 
         # 1) Assessment parity (EAD 1000, HHI 0.30, EL 7) + private evidence redaction
         base = risk_portfolio()
@@ -206,7 +214,8 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         assert other_client.get("/api/v1/jobs").json()["total"] == 0
 
         # Append v2 (modified exposure) while v1 job is still queued
-        v2_base = request(loan("borrower-1", 500, risk=credit([".01"], [".5"])))
+        precise_amount = "500.1234567890123456789"
+        v2_base = request(loan("borrower-1", precise_amount, risk=credit([".01"], [".5"])))
         r_v2 = owner_client.post(
             f"/api/v1/portfolios/configs/{cfg_id}/versions",
             json={
@@ -217,6 +226,8 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
             headers=_csrf(owner_client),
         )
         assert r_v2.status_code == 201 and r_v2.json()["version"] == 2
+        saved = owner_client.get(f"/api/v1/portfolios/configs/{cfg_id}").json()["current"]
+        assert saved["portfolio"]["facilities"][0]["ead"] == precise_amount
         # Reusing key on v2 -> 409 Conflict
         assert (
             owner_client.post(
@@ -227,7 +238,7 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
             == 409
         )
 
-        # Worker executes pinned v1 -> EAD 1000, HHI 0.30, EL 7 (NOT v2's 500!)
+        # The worker executes the pinned v1, even after the precise v2 edit.
         assert worker.run_once() is True
         j1_done = owner_client.get(f"/api/v1/jobs/{job1_id}").json()
         assert j1_done["status"] == "completed"
@@ -236,6 +247,10 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         assert D(run1["exposure_at_default"]) == D("1000")
         assert D(run1["expected_loss"]) == D("7")
         assert D(run1["result"]["native"][0]["concentration"]["hhi_0_to_1"]) == D("0.30")
+        direct_assessment = analyze_portfolio(base).native[0].model_dump(mode="json")
+        stored_assessment = run1["result"]["native"][0]
+        for section in ("exposure", "concentration", "risk", "groups", "collateral_covered_ead"):
+            assert stored_assessment[section] == direct_assessment[section]
         _assert_no_private_evidence(run1)
         assert (
             D(
@@ -354,6 +369,9 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         )
         assert D(s_all["baseline"]["borrowers"][0]["years"][0]["dscr"]) == D("2")
         assert D(sc_detail["borrowers"][0]["years"][0]["dscr"]).quantize(D("0.01")) == D("0.77")
+        borrower = sc_detail["borrower_comparisons"][0]["metrics"]
+        assert (D(borrower["operating_profit"]["baseline"]), D(borrower["operating_profit"]["stressed"])) == (D("260"), D("50"))
+        assert (D(borrower["closing_cash"]["baseline"]), D(borrower["closing_cash"]["stressed"])) == (D("230"), D("161.25"))
 
         # 4) Optimization parity: baseline 500/500 (profit 20, EL 7), adverse 400/600 (profit 19, stressed EL 6.8), 121 combinations
         def _unlinked(*args, **kwargs):
@@ -419,6 +437,7 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         assert [D(a["commitment"]) for a in c_best["allocations"]] == [D("500"), D("500")]
         assert D(c_best["objectives"]["risk_adjusted_profit"]) == D("20")
         assert D(c_best["total"]["risk"]["expected_loss"]) == D("7")
+        assert c_best == next(c for c in direct_opt.candidates if c.ordinal == picked).model_dump(mode="json")
 
         # Adverse IT shock selects 400/600 (profit 19, stressed loss 6.8)
         adv_it = custom("Required", sectors={"IT": (point("pd", ".002"),)})
@@ -468,6 +487,8 @@ def test_portfolio_api_lifecycle_privacy_rbac_limits_and_parity(
         assert [D(a["commitment"]) for a in c_adv["allocations"]] == [D("400"), D("600")]
         assert D(c_adv["objectives"]["risk_adjusted_profit"]) == D("19")
         assert D(c_adv["objectives"]["stressed_expected_loss"]) == D("6.8")
+        direct_adverse = optimize_portfolio(opt_adv)
+        assert c_adv == next(c for c in direct_adverse.candidates if c.ordinal == p2_ord).model_dump(mode="json")
 
         # 5) Incomplete config readiness preserves missing inputs without inventing zeros
         inc_req = request(loan("Wipro", 100, risk=credit([], [])))
@@ -585,10 +606,11 @@ def test_portfolio_worker_cancel_retry_and_stale_lease_live_pg(tmp_path: Path):
 
 
 def test_wipro_hypothetical_portfolio_reference_api_parity(tmp_path: Path):
+    stress_request_file = Path("data/analysis/portfolio/hypothetical_stress_request.json")
     stress_file = Path("data/analysis/portfolio/hypothetical_stress_results.json")
     opt_file = Path("data/analysis/portfolio/hypothetical_optimization.json")
     cfg_file = Path("data/analysis/portfolio/hypothetical_config.json")
-    if not (cfg_file.exists() and stress_file.exists() and opt_file.exists()):
+    if not all(path.exists() for path in (cfg_file, stress_request_file, stress_file, opt_file)):
         pytest.skip("Ignored local Wipro portfolio reference files not present")
 
     raw_cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
@@ -607,10 +629,11 @@ def test_wipro_hypothetical_portfolio_reference_api_parity(tmp_path: Path):
     assert cond_cand["total"]["risk"]["expected_loss"] is None
 
     # Round-trip the raw hypothetical portfolio configuration through authenticated API + worker
-    client, _app, engine = _make_app(tmp_path)
+    client, _app, engine = _make_app(tmp_path, os.environ.get("BANKRISK_PORTFOLIO_TEST_DATABASE_URL"))
     worker = Worker(make_session_factory(engine), export_root=tmp_path / "exports")
     try:
         _login(client, "wipro_port@example.test")
+        _promote(engine, "wipro_port@example.test", "analyst")
         basis = {"currency": "INR", "scale": raw_cfg["facilities"][0]["money"]["scale"]}
         r_cfg = client.post(
             "/api/v1/portfolios/configs",
@@ -624,20 +647,54 @@ def test_wipro_hypothetical_portfolio_reference_api_parity(tmp_path: Path):
         )
         assert r_cfg.status_code == 201, r_cfg.text
         cfg_id = r_cfg.json()["id"]
-        job = client.post(
-            f"/api/v1/portfolios/configs/{cfg_id}/runs",
-            json={},
-            headers=_csrf(client),
-        )
-        assert job.status_code == 202
-        assert worker.run_once() is True
-        run_id = client.get(f"/api/v1/jobs/{job.json()['job_id']}").json()[
-            "result_json"
-        ]["portfolio_run_id"]
-        api_run = client.get(f"/api/v1/portfolios/configs/{cfg_id}/runs/{run_id}").json()
+        route = f"/api/v1/portfolios/configs/{cfg_id}/runs"
+
+        def run(execution):
+            job = client.post(route, json={"execution": execution}, headers=_csrf(client))
+            assert job.status_code == 202, job.text
+            assert worker.run_once() is True
+            completed = client.get(f"/api/v1/jobs/{job.json()['job_id']}").json()
+            assert completed["status"] == "completed"
+            return f"{route}/{completed['result_json']['portfolio_run_id']}"
+
+        api_run = client.get(run({"kind": "assessment"})).json()
         assert api_run["expected_loss"] is None
-        risk = api_run["result"]["native"][0]["risk"]
-        assert D(risk["coverage"]) == D("0.9")
+        native = api_run["result"]["native"][0]
+        direct = analyze_portfolio(PortfolioRequest.model_validate(raw_cfg)).native[0].model_dump(mode="json")
+        assert native["risk"] == direct["risk"]
+        assert D(native["risk"]["coverage"]) == D("0.9")
+        crore = {"crores": D(1), "millions": D("0.1"), "units": D("0.0000001")}[basis["scale"]]
+        assert D(native["exposure"]["committed"]) * crore == D("1100")
+        assert D(native["exposure"]["ead"]) * crore == D("1000")
+        assert D(native["risk"]["known_loss"]) * crore == D("5.6")
+        assert [(row["category"], D(row["share"])) for row in native["groups"]["sector"]] == [("IT services", D(1))]
         assert api_run["status"] == "incomplete"
+
+        raw_stress_request = json.loads(stress_request_file.read_text(encoding="utf-8"))
+        stress_route = run({
+            "kind": "stress",
+            "options": {key: value for key, value in raw_stress_request.items() if key != "portfolio"},
+            "scenarios": [row["scenario"] for row in raw_stress["scenarios"]],
+        })
+        stored_stress = client.get(stress_route).json()["result"]
+        for actual, expected in zip(stored_stress["scenarios"], raw_stress["scenarios"], strict=True):
+            actual_risk = actual["portfolio"]["native"][0]["risk"]
+            assert actual_risk == expected["portfolio"]["native"][0]["risk"]
+            assert actual_risk["expected_loss"] is None
+
+        opt_request = OptimizationRequest.model_validate(raw_opt["request"])
+        # The illustrative opportunities are self-contained. Local reference names
+        # are not IDs of saved advisory runs in this isolated database.
+        options = opt_request.model_dump(mode="json", exclude={"portfolio"})
+        for opportunity in options["opportunities"]:
+            opportunity["facility"]["advisory_ref"] = None
+        opt_route = run({"kind": "optimization", "options": options})
+        replay = optimize_portfolio(OptimizationRequest(portfolio=PortfolioRequest.model_validate(raw_cfg), **options))
+        ordinal = cond_cand["ordinal"]
+        actual_candidate = client.get(f"{opt_route}/candidates/{ordinal}").json()
+        expected_candidate = next(candidate for candidate in replay.candidates if candidate.ordinal == ordinal)
+        assert actual_candidate["total"]["risk"] == expected_candidate.total.risk.model_dump(mode="json")
+        assert D(actual_candidate["total"]["risk"]["coverage"]) == D("0.95")
+        assert actual_candidate["total"]["risk"]["expected_loss"] is None
     finally:
         engine.dispose()

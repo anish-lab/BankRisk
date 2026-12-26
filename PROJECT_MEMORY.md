@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 6 · Block E end-to-end verification
+
+- Refined D3 was committed as `7fa5f87`. Exercised isolated PostgreSQL 16.16, FastAPI, a separate worker and Chromium. Verified private owner/admin access, viewer mutation rejection, redacted evidence, exact decimal version edits, queued version pinning, idempotency, pending/running cancellation, retry and stale-lease publication fencing. The one-page A4 memorandum retained monetary units, missing credit evidence and immutable run lineage.
+- Extended `tests/unit/test_portfolio_api.py` to replay benchmark results through PostgreSQL when configured, with exact direct-engine comparisons for assessment, stress and baseline/adverse optimization. Stress produced EL 4→18, DSCR 2.00×→0.77×, operating profit 260→50 and closing cash 230→161.25 with zero statement reconciliation residuals. The baseline and adverse allocation optima were 500/500 and 400/600 respectively. The baseline grid accounted for all 121 combinations (11 evaluated, 110 safely pruned).
+- Replayed the authorized hypothetical TCS, Infosys, HCLTech and Wipro assessment, stress and conditional optimization. Committed exposure was ₹1,100 crore, EAD ₹1,000 crore, IT services exposure 100% and known baseline EL ₹5.60 crore. Complete EL remains unavailable at 90% stress coverage and 95% conditional optimization coverage. The replay removes illustrative advisory reference labels from synthetic opportunities because those labels do not identify saved runs in the isolated database.
+- Final gates passed: 371 backend tests in 89.38 s (one existing Starlette/httpx warning), 3 PostgreSQL portfolio integration tests, 32 frontend tests, no failures or skips. TypeScript, lint, production build and preview, Ruff, 65-package lock, migration to `0007_portfolio_risk`, Alembic schema check and Git hygiene passed. Two preliminary full runs exposed fixture isolation problems with shared users and jobs. The portfolio parity tests now use a separate opt-in PostgreSQL database. The build reported a bundle-size advisory. Temporary QA processes and databases were removed. The development database and original reports were preserved.
+
 ## Phase 6 · Block D3 institutional portfolio risk workspace
 
 - Finalized D2 locally as `173bc10` (`feat: integrate portfolio risk APIs and persistent execution workers`) after confirming Ruff's edits were import-only, non-admin ownership checks (`other_client`, `viewer_client`, `owner_client`, `admin`) remained intact, lease fencing/version pinning held, and zero private files were tracked.
