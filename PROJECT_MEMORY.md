@@ -1,5 +1,12 @@
 # BankRisk project memory
 
+## Phase 5 · Block D3 Intelligent Financial Advisory Workspace
+
+- Finalized D2 locally as `fdeaee9`. Added deal structuring, counterfactual advisor, corporate financing and a print-ready advisory memorandum in the existing React shell. The workspace uses authenticated API contracts, independent edit/job/result versions, exact decimal strings and the shared evidence drawer. Chart membership and all decision metrics come from the backend. No backend code or dependencies changed.
+- Live browser verification used isolated PostgreSQL, API, worker and Vite at 1440×900 and 1280×800. The synthetic deal returned six candidates and two feasible 24-month choices at 10% and 15%. The counterfactual moved from 12 to 24 months, and the financing mix provided 60 debt plus 60 equity against a 120-unit requirement. The hypothetical Wipro runs retained 18, 13 and 27 candidates with 12, 8 and 3 incomplete respectively and no feasible alternatives. Existing evidence gaps remain open.
+- Verified exact percentage round-trip, creation, version pinning, worker completion, pending cancellation, failed-job retry, read-only viewer permissions, filtering, pagination, evidence and print. No unexpected browser console errors. Inspected a one-page A4 synthetic memorandum. It prints one immutable run at a time. Advanced payload fields remain available in the authorized JSON editor.
+- Frontend gate: 20 tests passed, zero failures or skips. TypeScript/lint and production build passed. Reused the unchanged 307-test backend baseline. Removed the disposable QA database and preserved development data. Screenshots and the replay are Git-ignored under `data/frontend-review/`. D3 remains uncommitted for review.
+
 ## Phase 5 · Block D2 financial advisory API and worker
 
 - Finalized D1 locally as `7c8b419`. Added typed shared `/api/v1/advisory` routes for versioned configuration, readiness, execution, paginated results, candidate details, alternatives, frontier, diagnostics and public evidence. The job receipt pins a version ID, configuration hash and engine version. Identical actor-key retries keep their original pin.

@@ -85,3 +85,21 @@ rtk uv run --locked python -m backend.app.worker
 ```
 
 `tests/unit/test_advisory_api.py` provides authenticated synthetic examples for a feasible deal search, 24-month counterfactual remediation and a 60/60 financing mix. Use the existing ignored Wipro reference runners and authorized data. Hypothetical Wipro remains incomplete or infeasible where existing debt, credit models, market access, valuation or fees prevent a conclusive result. The API adds no evidence to resolve those gaps.
+
+## Advisory workspace
+
+Start the frontend after starting the API and worker.
+
+```powershell
+Set-Location frontend
+rtk proxy npm ci
+rtk proxy npm run dev
+```
+
+Open [the local Advisory workspace](http://localhost:5173/?view=advisory) and sign in. Select the company and advisory view, then choose a configuration and an edit or execution version. The completed run selector is independent. Check readiness before submitting a job. Analyst and administrator controls use the existing authenticated write routes. Viewers can inspect and print completed runs.
+
+The deal scatter uses backend values and reported frontier membership. Its axes support borrower cost, annualized RAROC, expected credit loss and economic profit. DSCR, leverage and constraint headroom are available in candidate comparisons where the engine supplies them. The ledger remains available when points lack an axis value. Reported currency and amount unit are separate, and the frontend only scales recognized units. A memorandum prints one selected run and its supporting sections.
+
+Structured forms handle common inputs. Less common payload fields remain available under advanced JSON. A version that contains redacted private evidence requires the original authorized input snapshot to amend that evidence. The readiness panel and Wipro demo show unresolved inputs at the level supplied by the API. No frontend formula fills those gaps.
+
+The local browser replay is under ignored `data/frontend-review/`. It uses `p5d3-live.py` and `p5d3-live.mjs`, an isolated PostgreSQL database named `bankrisk_p5d3_live`, local Chrome and Playwright, and the authorized Wipro runners. Start the PostgreSQL service, create the disposable database with `rtk proxy docker compose exec -T postgres createdb -U bankrisk bankrisk_p5d3_live`, then run `rtk uv run --locked python -m data.frontend-review.p5d3-live` from the repository root. The replay migrates and seeds six configurations, starts separate services on ports 8036 and 5196, and writes local screenshots and a synthetic PDF. Remove only the disposable database after the run.

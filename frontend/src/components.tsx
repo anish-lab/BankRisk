@@ -321,10 +321,12 @@ export function EvidenceDrawer({
   runId,
   target,
   onClose,
+  children,
 }: {
   runId: string;
   target: DetailTarget;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   const [calculation, setCalculation] = useState<Calculation | null>(null);
   const [source, setSource] = useState<SourceEvidence | null>(null);
@@ -505,7 +507,8 @@ export function EvidenceDrawer({
             {error}
           </p>
         )}
-        <div className="drawer-block">
+        {children && <div className="drawer-block">{children}</div>}
+        {(!children || observationIds.length > 0) && <div className="drawer-block">
           <h3>Source observations</h3>
           {observationIds.length ? (
             <Select
@@ -593,7 +596,7 @@ export function EvidenceDrawer({
               retained.
             </p>
           ) : null}
-        </div>
+        </div>}
       </aside>
     </div>
   );

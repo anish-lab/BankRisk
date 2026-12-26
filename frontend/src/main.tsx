@@ -47,6 +47,7 @@ import { PeerView, RiskView, ValidationView } from './review-views';
 import { DocumentsView, WorkspaceView } from './operations';
 import { ModelingView } from './modeling';
 import { CorporateBankingView } from './credit';
+import { AdvisoryWorkspace } from './advisory';
 import { readView, views } from './research';
 import type { ResearchContext, View } from './research';
 import './styles.css';
@@ -501,7 +502,7 @@ function Workspace({
         <div className="masthead-left">
           <Brand />
           <span className="masthead-divider" />
-          <span className="workspace-name">Company research</span>
+          <span className="workspace-name">{view === 'advisory' ? 'Financial advisory' : 'Company research'}</span>
         </div>
         <div className="masthead-right">
           <span className="session-role">{human(user.role)}</span>
@@ -511,7 +512,7 @@ function Workspace({
         </div>
       </header>
       <main className="workspace">
-        {view !== 'credit' && (
+        {view !== 'credit' && view !== 'advisory' && (
           <nav className="context" aria-label="Analysis selection">
           <Select
             label="Company"
@@ -590,7 +591,7 @@ function Workspace({
           <Empty>Loading workspace…</Empty>
         ) : (
           <>
-            {activeCompany && view !== 'credit' && (
+            {activeCompany && view !== 'credit' && view !== 'advisory' && (
               <div className="company-heading">
                 <div>
                   <h1>{activeCompany.legal_name}</h1>
@@ -648,6 +649,16 @@ function Workspace({
                 basis={basis}
                 period={period}
                 analysisRunId={runId}
+              />
+            ) : view === 'advisory' ? (
+              <AdvisoryWorkspace
+                key={`advisory-${activeCompany?.id ?? 'none'}`}
+                company={activeCompany}
+                companies={companies}
+                onSelectCompany={setCompanyId}
+                user={user}
+                period={period}
+                basis={basis}
               />
             ) : view === 'documents' ? (
               <DocumentsView
@@ -1012,7 +1023,7 @@ function Workspace({
             )}
           </>
         )}
-        <footer className="workspace-footer">
+        {view !== 'advisory' && <footer className="workspace-footer">
           <span>
             BankRisk <span>·</span> Financial research workspace
           </span>
@@ -1021,7 +1032,7 @@ function Workspace({
               ? `Analysis recorded ${dateLabel(run.created_at)}`
               : 'No analysis selected'}
           </span>
-        </footer>
+        </footer>}
       </main>
       {detail && (
         <EvidenceDrawer
