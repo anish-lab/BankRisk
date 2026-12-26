@@ -1,5 +1,13 @@
 # BankRisk project memory
 
+## Phase 5 · Block D2 financial advisory API and worker
+
+- Finalized D1 locally as `7c8b419`. Added typed shared `/api/v1/advisory` routes for versioned configuration, readiness, execution, paginated results, candidate details, alternatives, frontier, diagnostics and public evidence. The job receipt pins a version ID, configuration hash and engine version. Identical actor-key retries keep their original pin.
+- Reused the processing queue, heartbeat, short progress transactions and lease fencing. Advisory engines calculate without a held row lock. The final result, audit and completed job publish atomically after checking lease ownership and cancellation. Advisory jobs are owner/admin scoped. Workspace records retain the existing reader/analyst/admin model and CSRF applies to mutations.
+- Focused tests verified synthetic parity for all three advisory types, exact version selection after edits, private path and raw-text removal, pagination, pending/running cancellation, failed retry, and stale-lease rollback. The [frontend handoff](docs/dashboard/FINANCIAL_ADVISORY_HANDOFF.md) records the endpoint contract and disclosures. D2 uses migration `0006_financial_advisory` and was approved for local commit.
+- All 58 private Wipro candidate details matched direct outputs after worker execution and PostgreSQL persistence. The 18 deal, 13 counterfactual and 27 financing evaluations retained 12, 8 and 3 incomplete results respectively, with zero feasible outcomes. The reference runner is ignored by Git.
+- Final gate: 4 targeted tests and 307 backend tests passed on isolated PostgreSQL, zero failures or skips, with the existing Starlette/httpx warning. Ruff, the dependency lock and Alembic schema check passed. Removed the two disposable databases and preserved development data and original reports.
+
 ## Phase 5 · Block D1 advisory persistence
 
 - Finalized Block C locally as `b82cfb7`. The mixed-fee check confirmed 120 gross proceeds, 115 net usable proceeds, and one origination cash receipt. Bank and bond benchmarks, equity dilution, issue adjustments, tax and residual-debt behavior were reviewed.

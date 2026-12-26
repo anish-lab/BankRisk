@@ -40,5 +40,6 @@
 | Phase 5, Block B | Counterfactual credit diagnostics, bounded deal changes and operational reforecasts | Complete and approved |
 | Phase 5, Block C | Corporate loan, bond, equity and mixed financing comparison | Complete and approved |
 | Phase 5, Block D1 | Versioned financial advisory configurations and immutable execution persistence | Complete and approved |
+| Phase 5, Block D2 | Authenticated advisory API, queued execution and frontend handoff | Complete and approved |
 
 Each milestone depends on the preceding milestone and separate approval. See [acceptance criteria](PHASE_1.md).

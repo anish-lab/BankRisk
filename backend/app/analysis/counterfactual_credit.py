@@ -1,6 +1,7 @@
 """Deterministic constraint diagnostics and bounded counterfactual deal review."""
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from fractions import Fraction
@@ -946,7 +947,21 @@ def _feasible_order(alternatives, weighted):
     return tuple(index for index in eligible if index not in dominated)
 
 
-def advise_credit(request: AdvisorRequest) -> AdvisorResult:
+def validate_change_costs(request: AdvisorRequest) -> None:
+    axes = _replacement_axes(request, _point(request))
+    if request.change_costs is not None and any(
+        LEVER_NAMES[index] not in request.change_costs for index in axes
+    ):
+        raise ValueError(
+            "Weighted search requires an explicit cost for each permitted unlocked lever"
+        )
+
+
+def advise_credit(
+    request: AdvisorRequest,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+) -> AdvisorResult:
     """Re-evaluate bounded changes separately from isolated constraint arithmetic."""
     with localcontext() as ctx:
         ctx.prec = 60
@@ -959,17 +974,14 @@ def advise_credit(request: AdvisorRequest) -> AdvisorResult:
         )
         initial = _point(request)
         axes = _replacement_axes(request, initial)
-        if request.change_costs is not None and any(
-            LEVER_NAMES[index] not in request.change_costs for index in axes
-        ):
-            raise ValueError(
-                "Weighted search requires an explicit cost for each permitted unlocked lever"
-            )
+        validate_change_costs(request)
         subsets = [
             (subset, prod(axes[index][1] for index in subset))
             for size in range(1, min(request.max_changes, len(axes)) + 1)
             for subset in combinations(axes, size)
         ]
+        total = sum(count for _, count in subsets) + len(request.operational_cases)
+        budget = min(total, request.evaluation_limit)
         operational = []
         for case in request.operational_cases[: request.evaluation_limit]:
             try:
@@ -987,6 +999,8 @@ def advise_credit(request: AdvisorRequest) -> AdvisorResult:
             operational.append(
                 _compare(request, original, revised, case=case, context=context)
             )
+            if progress is not None:
+                progress(len(operational), budget)
         remaining = request.evaluation_limit - len(operational)
         alternatives = []
         for subset, count in subsets:
@@ -996,11 +1010,12 @@ def advise_credit(request: AdvisorRequest) -> AdvisorResult:
                     assessment, values, ordinal=len(alternatives) + 1
                 )
                 alternatives.append(_compare(request, original, revised, changes))
+                if progress is not None:
+                    progress(len(operational) + len(alternatives), budget)
                 remaining -= 1
             if not remaining:
                 break
         evaluated = len(alternatives) + len(operational)
-        total = sum(count for _, count in subsets) + len(request.operational_cases)
         information = _information(assessment, original)
         diagnostics = _diagnostics(assessment, original, information)
         return AdvisorResult(

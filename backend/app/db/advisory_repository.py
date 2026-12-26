@@ -80,6 +80,10 @@ def _contracts(kind: str):
     return _CONTRACTS[kind]
 
 
+def advisory_engine_version(kind: AdvisoryType) -> str:
+    return _contracts(kind)[3]
+
+
 def _deal_payload(kind: str, payload: dict) -> dict:
     return payload if kind == "deal_structuring" else payload["assessment"]
 

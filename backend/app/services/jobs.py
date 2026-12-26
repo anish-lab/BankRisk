@@ -12,9 +12,16 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import OperationalError
 
 from backend.app.analysis.preparation import digest
+from backend.app.db.advisory_repository import persist_advisory_run
 from backend.app.db.models import Document, ExtractionSnapshot, ProcessingJob, User
 from backend.app.extraction import extract
+from backend.app.schemas.advisory_api import AdvisoryJobPin
 from backend.app.schemas.jobs import JobOptions
+from backend.app.services.advisory import (
+    ADVISORY_JOB_TYPE,
+    resolve_advisory_job,
+    run_advisory,
+)
 from backend.app.services.analysis import run_analysis
 from backend.app.services.credit_assessment import execute_credit_assessment_job
 from backend.app.services.forecast_valuation import (
@@ -284,14 +291,21 @@ class Worker:
             ):
                 raise ValueError("Actor no longer authorized")
             raw_payload = job.payload_json or {}
-            if job.job_type in ("forecast_run", "valuation_run", "credit_assessment_run"):
+            if job.job_type in (
+                "forecast_run",
+                "valuation_run",
+                "credit_assessment_run",
+                ADVISORY_JOB_TYPE,
+            ):
                 actor_id, job_type = actor.id, job.job_type
                 job.progress = 15
                 fv_mode = True
             else:
                 fv_mode = False
                 options = JobOptions.model_validate(raw_payload)
-                document = db.get(Document, job.document_id) if job.document_id else None
+                document = (
+                    db.get(Document, job.document_id) if job.document_id else None
+                )
                 if job.job_type == "extract" and document is None:
                     raise ValueError("Document required")
                 if job.job_type not in (
@@ -308,7 +322,10 @@ class Worker:
                 job.progress = 10
 
         if fv_mode:
-            self._execute_fv(claim, actor_id, job_type, raw_payload)
+            if job_type == ADVISORY_JOB_TYPE:
+                self._execute_advisory(claim, actor_id, raw_payload)
+            else:
+                self._execute_fv(claim, actor_id, job_type, raw_payload)
             return
 
         company_ids = options.company_ids
@@ -352,6 +369,43 @@ class Worker:
                 idempotency_key=f"worker:{claim.job_id}",
                 before_commit=finalize,
                 **parameters,
+            )
+
+    def _execute_advisory(self, claim, actor_id, raw_payload):
+        pin = AdvisoryJobPin.model_validate(raw_payload)
+        with self.factory() as db:
+            inputs = resolve_advisory_job(db, pin)
+
+        last_progress = 15
+
+        def progress(completed, total):
+            nonlocal last_progress
+            value = 15 + (75 * completed // total)
+            if value >= last_progress + 5 or completed == total:
+                with self.factory.begin() as db:
+                    owned_job(db, claim).progress = value
+                last_progress = value
+
+        result = run_advisory(inputs, progress=progress)
+        with self.factory.begin() as db:
+            owned_job(db, claim)
+            actor = db.get(User, actor_id)
+            if (
+                actor is None
+                or not actor.is_active
+                or actor.role not in ("analyst", "admin")
+            ):
+                raise ValueError("Actor no longer authorized")
+            run, _ = persist_advisory_run(
+                db,
+                config_version_id=pin.config_version_id,
+                result=result,
+                actor_id=actor_id,
+                engine_version=pin.engine_version,
+                idempotency_key=f"worker:{claim.job_id}",
+            )
+            _complete(
+                owned_job(db, claim), {"advisory_run_id": str(run.id)}, database_now(db)
             )
 
     def _execute_fv(self, claim, actor_id, job_type, raw_payload):

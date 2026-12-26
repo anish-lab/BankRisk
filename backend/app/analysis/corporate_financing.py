@@ -1,6 +1,7 @@
 """Bounded financing comparison on an explicitly facility-excluding forecast."""
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, DecimalException, localcontext
 from itertools import combinations
@@ -1113,7 +1114,11 @@ def _alternatives(candidates, frontier, weights):
     )
 
 
-def compare_financing(request: FinancingRequest) -> FinancingResult:
+def compare_financing(
+    request: FinancingRequest,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+) -> FinancingResult:
     """Evaluate a bounded prefix of the declared Cartesian allocation grid."""
     with localcontext() as ctx:
         ctx.prec, ctx.rounding = 60, ROUND_HALF_EVEN
@@ -1122,7 +1127,8 @@ def compare_financing(request: FinancingRequest) -> FinancingResult:
         total = prod(sizes)
         scenarios, missing = _scenarios(request)
         candidates = []
-        for position in range(min(total, request.evaluation_limit)):
+        budget = min(total, request.evaluation_limit)
+        for position in range(budget):
             ordinal = position + 1
             values = []
             for axis, size in reversed(tuple(zip(axes, sizes, strict=True))):
@@ -1131,6 +1137,8 @@ def compare_financing(request: FinancingRequest) -> FinancingResult:
             candidates.append(
                 _evaluate(request, tuple(reversed(values)), ordinal, scenarios, missing)
             )
+            if progress is not None:
+                progress(ordinal, budget)
         frontier = _frontier(candidates)
         counts = Counter(item.status for item in candidates)
         return FinancingResult(

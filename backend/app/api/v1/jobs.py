@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import (
@@ -24,8 +24,19 @@ from backend.app.schemas.api import (
     PageResponse,
 )
 from backend.app.schemas.jobs import JobOptions
+from backend.app.services.advisory import ADVISORY_JOB_TYPE
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+def _visible_job(job: ProcessingJob | None, user: User) -> ProcessingJob:
+    if job is None or (
+        job.job_type == ADVISORY_JOB_TYPE
+        and job.created_by != user.id
+        and user.role != "admin"
+    ):
+        raise NotFoundError("Processing job not found")
+    return job
 
 
 @router.post("", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
@@ -106,11 +117,18 @@ def list_jobs(
     document_id: UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PageResponse[JobResponse]:
     stmt = select(ProcessingJob)
     count_stmt = select(func.count(ProcessingJob.id))
+    if user.role != "admin":
+        visible = or_(
+            ProcessingJob.job_type != ADVISORY_JOB_TYPE,
+            ProcessingJob.created_by == user.id,
+        )
+        stmt = stmt.where(visible)
+        count_stmt = count_stmt.where(visible)
     if status_filter is not None:
         stmt = stmt.where(ProcessingJob.status == status_filter)
         count_stmt = count_stmt.where(ProcessingJob.status == status_filter)
@@ -132,13 +150,10 @@ def list_jobs(
 @router.get("/{job_id}", response_model=JobResponse)
 def get_job(
     job_id: UUID,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ProcessingJob:
-    job = db.get(ProcessingJob, job_id)
-    if job is None:
-        raise NotFoundError("Processing job not found")
-    return job
+    return _visible_job(db.get(ProcessingJob, job_id), user)
 
 
 @router.post("/{job_id}/cancel", response_model=JobResponse)
@@ -151,8 +166,7 @@ def cancel_job(
         job = db.scalar(
             select(ProcessingJob).where(ProcessingJob.id == job_id).with_for_update()
         )
-        if job is None:
-            raise NotFoundError("Processing job not found")
+        job = _visible_job(job, user)
         if job.status not in ("pending", "running") or job.cancel_requested_at:
             raise ConflictError(f"Cannot cancel job in status '{job.status}'")
         before = {"status": job.status}
@@ -185,8 +199,7 @@ def retry_job(
         job = db.scalar(
             select(ProcessingJob).where(ProcessingJob.id == job_id).with_for_update()
         )
-        if job is None:
-            raise NotFoundError("Processing job not found")
+        job = _visible_job(job, user)
         if job.status != "failed":
             raise ConflictError("Only failed jobs can be retried")
         job.status = "pending"
@@ -210,11 +223,9 @@ def retry_job(
 
 @router.get("/{job_id}/result", response_model=JobResult)
 def get_result(
-    job_id: UUID, _: User = Depends(get_current_user), db: Session = Depends(get_db)
+    job_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    job = db.get(ProcessingJob, job_id)
-    if job is None:
-        raise NotFoundError("Processing job not found")
+    job = _visible_job(db.get(ProcessingJob, job_id), user)
     if job.status != "completed" or job.result_json is None:
         raise ConflictError("Job result is unavailable")
     return job.result_json

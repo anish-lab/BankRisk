@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from . import (
+    advisory,
     analysis,
     auth,
     companies,
@@ -22,3 +23,4 @@ api_v1_router.include_router(jobs.router)
 api_v1_router.include_router(analysis.router)
 api_v1_router.include_router(forecasts.router)
 api_v1_router.include_router(credit_assessments.router)
+api_v1_router.include_router(advisory.router)

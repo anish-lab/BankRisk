@@ -1,7 +1,7 @@
 """Bounded, explainable search over corporate loan structures."""
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, DecimalException, localcontext
 from fractions import Fraction
@@ -878,19 +878,25 @@ def evaluate_deal_point(
         return _evaluate(request, ordinal, values)
 
 
-def search_deals(request: DealSearch) -> DealSearchResult:
+def search_deals(
+    request: DealSearch,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+) -> DealSearchResult:
     """Evaluate a deterministic prefix of the discrete grid and select feasible trade-offs."""
     with localcontext() as ctx:
         ctx.prec = 60
         ctx.rounding = ROUND_HALF_EVEN
-        candidates = tuple(
-            _evaluate(request, ordinal, values)
-            for ordinal, values in enumerate(
-                request.grid.candidates(request.evaluation_limit), 1
-            )
-        )
-        frontier = _frontier(candidates)
         total = request.grid.size
+        budget = min(total, request.evaluation_limit)
+        candidates = []
+        for ordinal, values in enumerate(
+            request.grid.candidates(request.evaluation_limit), 1
+        ):
+            candidates.append(_evaluate(request, ordinal, values))
+            if progress is not None:
+                progress(ordinal, budget)
+        frontier = _frontier(candidates)
         counts = Counter(candidate.status for candidate in candidates)
         rejections = Counter(
             reason

@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
-from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, DecimalException, localcontext
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field, model_validator
@@ -11,7 +11,17 @@ from backend.app.analysis.preparation import exact_amount, is_usable
 from backend.app.schemas.analysis import Basis, PreparedField
 from backend.app.schemas.catalog import Contract, StatementType, Text
 
-Amount = Annotated[Decimal, BeforeValidator(exact_amount)]
+
+def _validate_amount(value):
+    try:
+        return exact_amount(value)
+    except (DecimalException, TypeError) as exc:
+        raise ValueError("Use an exact decimal string or integer") from exc
+
+
+Amount = Annotated[
+    Decimal, BeforeValidator(_validate_amount, json_schema_input_type=str | int)
+]
 ZERO = Decimal(0)
 ONE = Decimal(1)
 
